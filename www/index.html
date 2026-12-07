@@ -820,7 +820,7 @@ async function gemini(input,opts={}){
   let model=LS.get('argile.gmodel')||await gemModel(key);
   const parts=[{text:typeof input==='string'?input:input.map(m=>m.content).join('\n\n')}];
   for(const b of opts.images||[])parts.push({inlineData:{mimeType:'image/jpeg',data:await toB64(b)}});
-  const cfg={temperature:.8,maxOutputTokens:32768,responseMimeType:'application/json',thinkingConfig:{includeThoughts:true}};
+  const cfg={temperature:.8,maxOutputTokens:32768,responseMimeType:'application/json',thinkingConfig:{includeThoughts:true,thinkingBudget:2048}};
   // Délai de garde : si Google ne renvoie plus rien pendant 150 s, on arrête proprement.
   const ac=new AbortController();let last=Date.now(),timedOut=false;
   if(opts.signal)opts.signal.addEventListener('abort',()=>ac.abort());
@@ -833,7 +833,7 @@ async function gemini(input,opts={}){
       const r=await fetch(GAPI+'models/'+encodeURIComponent(model)+':streamGenerateContent?alt=sse',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:cfg}),signal:ac.signal});
       if(r.status===404&&attempt<1){model=await gemModel(key);continue}
       if(!r.ok){const t=await r.text();
-        if(r.status===400&&/thinking|thought/i.test(t)&&cfg.thinkingConfig){delete cfg.thinkingConfig;continue}
+        if(r.status===400&&/thinking|thought|budget/i.test(t)&&cfg.thinkingConfig){if('thinkingBudget' in cfg.thinkingConfig)delete cfg.thinkingConfig.thinkingBudget;else delete cfg.thinkingConfig;attempt--;continue}
         if((r.status===503||r.status===500)&&attempt<3){if(opts.onWait)opts.onWait('Google est occupé, nouvel essai…');await new Promise(z=>setTimeout(z,4000));continue}
         throw{code:r.status===429?'rate_limited':(r.status===400&&/api.?key/i.test(t))||r.status===401||r.status===403?'bad_key':r.status>=500?'busy':'error',message:t.slice(0,200)}}
       const rd=r.body.getReader(),dec=new TextDecoder();let buf='',fin='';
@@ -846,7 +846,9 @@ async function gemini(input,opts={}){
         if(grew&&opts.onText)opts.onText({text,delta:''})}
       count();return{text,truncated:fin==='MAX_TOKENS',tokens:usage&&usage.totalTokenCount}}
     throw{code:'error'}}
-  catch(e){if(r0())count();if(timedOut)throw{code:'timeout',text};if(opts.signal&&opts.signal.aborted)throw{code:'aborted',text};throw Object.assign({},e&&e.code?e:{code:'error'},{text})}
+  catch(e){if(r0())count();if(timedOut)throw{code:'timeout',text};if(opts.signal&&opts.signal.aborted)throw{code:'aborted',text};
+    if(e&&!e.code&&(e.name==='TypeError'||/network|fetch|load failed|connection/i.test(e.message||'')))throw{code:'network',message:String(e.message||''),text};
+    throw Object.assign({},e&&e.code?e:{code:'error',message:String(e&&e.message||'')},{text})}
   finally{clearInterval(guard)}}
 async function getAI(){const s=await claudeAI;if(s)return s;if(!LS.get('argile.gkey'))return null;const g=(i,o)=>gemini(i,o);g.limits=async()=>({images:4});return g}
 async function saveFile(name,data){
@@ -885,18 +887,22 @@ Impression 3D sur Flashforge AD5X (buse 0,4 mm, 4 bobines de filament) — règl
 - Aucune pièce flottante, et aucune pièce plus fine que 0.08 unité dans une dimension.
 - Évite les grands porte-à-faux : bras, ailes et queues collés au corps ou inclinés vers le bas plutôt qu'à l'horizontale.
 - m reste "mat" ou "brillant" (le métal, le verre et le lumineux ne s'impriment pas).`;
-function busy(on,t,s){busyOn=on;$('#busy').classList.toggle('on',on);if(t)$('#busyT').textContent=t;if(s!=null)$('#busyS').textContent=s;$$('.go').forEach(b=>b.disabled=on&&b.id!=='saveB'&&b.id!=='expB')}
+let wl=null;
+async function keepAwake(on){try{if(on&&!wl&&navigator.wakeLock){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}else if(!on&&wl){const w=wl;wl=null;await w.release()}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(busyOn&&document.visibilityState==='visible')keepAwake(true)});
+function busy(on,t,s){busyOn=on;keepAwake(on);$('#busy').classList.toggle('on',on);if(t)$('#busyT').textContent=t;if(s!=null)$('#busyS').textContent=s;$$('.go').forEach(b=>b.disabled=on&&b.id!=='saveB'&&b.id!=='expB')}
 $('#stop').onclick=()=>{if(ctrl)ctrl.abort()};
 function aiErr(e){const c=e&&e.code;
   if(c==='nokey'){toast("Pour utiliser l'IA, ajoute ta clé gratuite dans Réglages.",5000);openDlg();return}
   if(c==='bad_key'){toast('Ta clé Gemini est refusée : vérifie-la dans Réglages.',5000);openDlg();return}
+  if(c==='network'){toast("La connexion a été coupée pendant que l'IA travaillait (écran éteint ou réseau faible). Réessaie en gardant l'appli ouverte.",7000);return}
   if(c==='timeout'){toast("L'IA n'a pas répondu à temps. Réessaie avec le niveau « Détaillé » ou moins de photos.",6500);return}
   if(c==='busy'){toast("Le service d'IA est surchargé : réessaie dans un instant.",5000);return}
   if(c==='blocked'){toast("L'IA a refusé cette demande : essaie une autre description ou image.",5000);return}
   if(c==='off'||c==='not_granted'||c==='capability_disabled'||c==='capability_removed'||c==='unavailable')toast("L'IA n'est pas disponible ici. Ouvre l'appli sur claude.ai en étant connecté, puis autorise l'IA quand on te le demande.",6000);
   else if(c==='rate_limited')toast("Beaucoup de demandes d'un coup : attends une minute puis réessaie.",5000);
   else if(e&&e.name==='AbortError'||c==='aborted'||c==='abort')toast('Génération arrêtée.');
-  else toast("La génération n'a pas abouti. Réessaie, ou simplifie la description.",5000)}
+  else{const m=String(e&&e.message||'').replace(/\s+/g,' ').slice(0,90);toast("La génération n'a pas abouti. Réessaie, ou simplifie la description."+(m?` (détail : ${m})`:''),7000)}}
 async function sculpt(input,{images,title='Sculpture en cours…',styleKey=style,keepName}={}){
   const S=await getAI();if(!S)throw{code:INCLAUDE?'off':'nokey'};
   ctrl=new AbortController();lastPrev=[];let shown=0;const prevStyle=model.style;
