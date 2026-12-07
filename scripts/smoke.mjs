@@ -81,9 +81,11 @@ try {
   await page.click('#imode button[data-v=plaque]');
   await page.setInputFiles('#file', 'assets/icon-512.png');
   await page.click('#pout button[data-v="#f4f4f2"]');
+  await page.fill('#icap', 'Joyeux anniversaire');
   await page.click('#genImg');
   await waitStats('Plaque couleur');
-  step('Plaque image : ' + (await stats()));
+  step('Plaque image + texte : ' + (await stats()) + ' — ' + (await page.inputValue('#nm')));
+  await shot('plaque-image-texte');
   await openTab('img');
   await page.click('#imode button[data-v=relief]');
   await page.click('#genImg');

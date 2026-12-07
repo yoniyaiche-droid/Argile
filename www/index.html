@@ -181,6 +181,15 @@ input[type=range]{width:100%;accent-color:var(--co)}
       <span class="lab">Transformer en</span>
       <div class="seg" id="imode"><button data-v="ai" aria-pressed="true">Objet 3D (IA)</button><button data-v="plaque" aria-pressed="false">Plaque couleur</button><button data-v="texte" aria-pressed="false">Texte</button><button data-v="relief" aria-pressed="false">Relief</button></div>
       <p class="note" id="imodeNote"></p>
+      <div id="expOpt">
+        <span class="lab">Explique ce que tu veux (facultatif)</span>
+        <textarea id="iexp" maxlength="500" style="min-height:76px" aria-label="Explication pour l'IA" placeholder="Ex. : c'est mon chat, fais-le assis avec la queue autour des pattes, en gris tigré"></textarea>
+      </div>
+      <div id="capOpt" hidden>
+        <span class="lab">Texte sous l'image (facultatif, 2 lignes max)</span>
+        <textarea id="icap" maxlength="60" style="min-height:64px" aria-label="Texte sous l'image" placeholder="Ex. : Joyeux anniversaire"></textarea>
+        <div class="row" style="margin-top:10px"><label class="clr">Couleur du texte <input type="color" id="icapc" value="#15161a"></label></div>
+      </div>
       <div id="textOpt" hidden>
         <span class="lab">Ton texte (3 lignes maximum)</span>
         <textarea id="ptxt" aria-label="Texte de la plaque" style="min-height:70px" maxlength="60">Atelier</textarea>
@@ -645,6 +654,19 @@ async function textCanvas(txt,fg,bg,border){const lines=txt.split('\n').map(t=>t
   const rr=Math.min(c.height*.22,fs*.55),b=Math.round(fs*.13),rect=(o,rad)=>{x.beginPath();if(x.roundRect)x.roundRect(o,o,c.width-2*o,c.height-2*o,rad);else x.rect(o,o,c.width-2*o,c.height-2*o);x.fill()};
   x.fillStyle=border?fg:bg;rect(0,rr);if(border){x.fillStyle=bg;rect(b,Math.max(4,rr-b))}
   x.font=font;x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';lines.forEach((l,i)=>x.fillText(l,c.width/2,pad*.6+lh*(i+.5)+fs*.04));return c}
+async function withCaption(src,text,fg){const lines=text.split('\n').map(t=>t.trim()).filter(Boolean).slice(0,2);if(!lines.length)return src;
+  try{await document.fonts.load('800 100px Unbounded')}catch(e){}
+  const W=src.width,H=src.height,d=src.getContext('2d').getImageData(0,0,W,H).data;let transp=false,r=0,g=0,b=0,n=0;
+  for(let k=0;k<W*H;k+=Math.max(1,(W*H/40000)|0))if(d[k*4+3]<128){transp=true;break}
+  const add=(i,j)=>{const p=(j*W+i)*4;if(d[p+3]>=128){r+=d[p];g+=d[p+1];b+=d[p+2];n++}};
+  for(let i=0;i<W;i+=2){add(i,0);add(i,H-1)}for(let j=0;j<H;j+=2){add(0,j);add(W-1,j)}
+  const hx=v=>Math.round(v).toString(16).padStart(2,'0'),bg=transp||!n?'#f4f4f2':'#'+hx(r/n)+hx(g/n)+hx(b/n);
+  const pad=Math.round(Math.max(W,H)*.06),m=document.createElement('canvas').getContext('2d');m.font='800 100px Unbounded, Manrope, sans-serif';
+  const tw=Math.max(...lines.map(l=>m.measureText(l).width),1),fs=Math.max(W*.05,Math.min(W*.16,100*(W-pad)/tw)),lh=fs*1.15;
+  const c=document.createElement('canvas');c.width=W+2*pad;c.height=Math.ceil(H+3*pad+lines.length*lh);const x=c.getContext('2d');
+  x.fillStyle=bg;x.beginPath();if(x.roundRect)x.roundRect(0,0,c.width,c.height,pad);else x.rect(0,0,c.width,c.height);x.fill();
+  x.drawImage(src,pad,pad);x.font=`800 ${fs}px Unbounded, Manrope, sans-serif`;x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';
+  lines.forEach((l,i)=>x.fillText(l,c.width/2,H+pad*1.8+lh*(i+.5)));return c}
 function plaqueMat(j,forExport){
   if(!forExport&&view==='clay')return new THREE.MeshStandardMaterial({color:0xd9d1c3,roughness:.9,flatShading:true});
   if(!forExport&&view==='wire')return new THREE.MeshBasicMaterial({color:isDark()?0xf2f0ea:0x15161a,wireframe:true});
@@ -895,7 +917,7 @@ $('#pals').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b|
 /* ---------- Image → 3D ---------- */
 const INOTE={texte:"Écris un prénom ou un message : il devient une plaque en 2 couleurs avec les lettres en relief, pour une porte, un bureau ou un porte-clés.",ai:"L'IA reconstruit l'objet en volume. Plusieurs photos du même objet (face, profil, dos) donnent un meilleur résultat.",plaque:"L'image devient une plaque plate de 2 à 4 couleurs, une par bobine de l'AD5X : idéal pour logos, dessins, porte-clés. Les zones transparentes d'un PNG sont retirées.",relief:"L'image devient un relief d'une seule couleur : les zones claires ressortent (ou l'inverse)."};
 let pcol=4;
-seg('#imode',v=>{imode=v;$('#reliefOpt').hidden=v!=='relief';$('#plaqueOpt').hidden=v!=='plaque'&&v!=='texte';$('#textOpt').hidden=v!=='texte';$('#pcolWrap').hidden=v!=='plaque';$('#praise').checked=v==='texte';$('#drop').hidden=$('#thumbs').hidden=v==='texte';$('#imodeNote').textContent=INOTE[v]+(v!=='ai'&&imgs.length>1?' Touche une miniature pour choisir l\'image à transformer.':'')});
+seg('#imode',v=>{imode=v;$('#reliefOpt').hidden=v!=='relief';$('#plaqueOpt').hidden=v!=='plaque'&&v!=='texte';$('#textOpt').hidden=v!=='texte';$('#pcolWrap').hidden=v!=='plaque';$('#praise').checked=v==='texte';$('#drop').hidden=$('#thumbs').hidden=v==='texte';$('#expOpt').hidden=v!=='ai';$('#capOpt').hidden=v!=='plaque';$('#imodeNote').textContent=INOTE[v]+(v!=='ai'&&imgs.length>1?' Touche une miniature pour choisir l\'image à transformer.':'')});
 $('#imodeNote').textContent=INOTE.ai;
 seg('#pcol',v=>pcol=+v);let pout='none';seg('#pout',v=>pout=v);
 $('#thick').addEventListener('input',e=>$('#thv').textContent=(e.target.value/10).toString().replace('.',',')+' mm');
@@ -922,8 +944,8 @@ $('#genImg').onclick=async()=>{
   if(imode==='relief'){const c=await shrink(cur.file,512);await setModel({kind:'relief',name:baseName(cur.file),img:c.toDataURL('image/jpeg',.88),depth:$('#depth').value/100,invert:$('#inv').checked});
     $('#mm').value=100;goPrint();toast('Relief prêt : vérifie la taille puis télécharge.');return}
   if(imode==='plaque'){const b=$('#genImg');b.disabled=true;b.textContent='Analyse des couleurs…';await new Promise(r=>setTimeout(r,30));
-    try{const c=await shrink(cur.file,1024,true);let q=quantize(c,pcol,240);q=finishPlaque(q);
-      await setModel({kind:'plaque',name:baseName(cur.file),w:q.w,h:q.h,lab:b64e(q.lab),colors:q.colors,thick:$('#thick').value/10,raised:$('#praise').checked});
+    try{const cap=$('#icap').value.trim();let c=await shrink(cur.file,1024,true);if(cap)c=await withCaption(c,cap,$('#icapc').value);let q=quantize(c,pcol,240);q=finishPlaque(q);
+      await setModel({kind:'plaque',name:cap?cap.split('\n')[0].slice(0,30):baseName(cur.file),w:q.w,h:q.h,lab:b64e(q.lab),colors:q.colors,thick:$('#thick').value/10,raised:$('#praise').checked});
       $('#mm').value=100;goPrint();toast(`Plaque prête en ${q.colors.length} couleur${q.colors.length>1?'s':''} !`)}
     catch(e){toast(e&&e.message==='vide'?"L'image est entièrement transparente.":"Impossible de lire cette image.")}
     finally{b.disabled=false;b.textContent="Créer le fichier d'impression"}return}
@@ -932,7 +954,8 @@ $('#genImg').onclick=async()=>{
   if(!max)return toast("L'IA ne peut pas lire les images ici : essaie Plaque couleur ou Relief.",5000);
   const use=imgs.slice(0,max),blobs=[];for(const m of use){const c=await shrink(m.file,1280);blobs.push(await new Promise(r=>c.toBlob(r,'image/jpeg',.9)))}
   const multiTxt=blobs.length>1?`Les ${blobs.length} images jointes montrent le MÊME objet sous différents angles : combine-les pour retrouver sa forme exacte en volume.`:"Regarde l'image jointe.";
-  sculpt(`Tu es un sculpteur 3D expert. ${multiTxt} Reconstruis en 3D son objet ou personnage principal (ignore le décor), en respectant fidèlement ses formes, proportions, couleurs et tous ses détails visibles.\nStyle — ${STY[style]}\n${DET(detail)}\n${RULES}${isAD5X()?PRINT:''}`,{images:blobs,title:'Reconstruction de tes images…',styleKey:style,keepName:baseName(cur.file)}).then(ok=>{if(ok)goPrint()}).catch(aiErr)};
+  const expl=$('#iexp').value.trim().slice(0,500);
+  sculpt(`Tu es un sculpteur 3D expert. ${multiTxt} Reconstruis en 3D son objet ou personnage principal (ignore le décor), en respectant fidèlement ses formes, proportions, couleurs et tous ses détails visibles.${expl?`\nExplication de l'utilisateur, à respecter en priorité (pose, couleurs, détails, ce qu'il faut garder ou enlever) : « ${expl} »`:''}\nStyle — ${STY[style]}\n${DET(detail)}\n${RULES}${isAD5X()?PRINT:''}`,{images:blobs,title:'Reconstruction de tes images…',styleKey:style,keepName:baseName(cur.file)}).then(ok=>{if(ok)goPrint()}).catch(aiErr)};
 
 /* ---------- Export ---------- */
 const slug=s=>(s||'modele').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase()||'modele';
