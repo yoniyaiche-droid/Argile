@@ -21,6 +21,11 @@ Il veut le maximum de résolution, de définition et de détails.
 2. Republier la page claude.ai (voir plus haut).
 3. Commit + push sur `main` → l'APK se refait tout seul ; l'appli installée propose la mise à jour.
 
+La fabrication lance aussi `scripts/smoke.mjs` : la version hors ligne est ouverte dans Chrome (Playwright)
+et testée de bout en bout (exemple, export AD5X .3mf, plaque texte + anneau, plaque image + contour, relief,
+GLB animé, Mes créations, Réglages). Une erreur JS bloque la publication. Les captures d'écran sont dans le
+journal (lignes `@@SHOT nom base64`) : l'API GitHub publique permet de lire runs, jobs et journaux sans jeton.
+
 ## Fonctionnement selon l'endroit
 
 - `INCLAUDE` (window.claude présent) : IA = Claude (`sample`), fichiers = `downloads`, créations = `db` (privé par personne).
