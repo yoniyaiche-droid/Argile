@@ -375,6 +375,7 @@ input[type=range]{width:100%;accent-color:var(--co)}
     <div class="row"><h2 id="dlgT">Réglages</h2><button class="sm" id="dlgX" style="flex:none">Fermer</button></div>
     <h3>Intelligence artificielle</h3>
     <p class="aiS" id="aiState"><i></i><span>…</span></p>
+    <p class="note" id="aiUse" hidden></p>
     <div id="gemBox">
       <p class="note">Dans l'appli, l'IA d'Argile utilise Google Gemini, gratuit avec ta clé personnelle :</p>
       <ol class="steps" style="margin-top:10px">
@@ -811,6 +812,9 @@ function pickModel(list){const names=list.filter(m=>(m.supportedGenerationMethod
 async function gemModel(key){const r=await fetch(GAPI+'models?pageSize=200',{headers:{'x-goog-api-key':key}});
   if(!r.ok){const t=await r.text();throw{code:r.status===429?'rate_limited':r.status>=500?'busy':'bad_key',message:t.slice(0,200)}}
   const m=pickModel((await r.json()).models||[]);LS.set('argile.gmodel',m);return m}
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+function addUsage(tok){const u=LS.get('argile.usage')||{};const d=today();const v=u.day===d?u:{day:d,req:0,tok:0};v.req++;v.tok+=tok||0;v.last=tok||0;LS.set('argile.usage',v);return v}
+const fmtN=n=>Math.round(n).toLocaleString('fr-FR');
 async function gemini(input,opts={}){
   const key=LS.get('argile.gkey');if(!key)throw{code:'nokey'};
   let model=LS.get('argile.gmodel')||await gemModel(key);
@@ -821,7 +825,8 @@ async function gemini(input,opts={}){
   const ac=new AbortController();let last=Date.now(),timedOut=false;
   if(opts.signal)opts.signal.addEventListener('abort',()=>ac.abort());
   const guard=setInterval(()=>{if(Date.now()-last>150000){timedOut=true;ac.abort()}},5000);
-  let text='';
+  let text='',usage=null,counted=false;
+  const count=()=>{if(!counted){counted=true;addUsage(usage&&usage.totalTokenCount)}},r0=()=>true;
   try{
     for(let attempt=0;attempt<4;attempt++){
       last=Date.now();
@@ -834,13 +839,14 @@ async function gemini(input,opts={}){
       const rd=r.body.getReader(),dec=new TextDecoder();let buf='',fin='';
       for(;;){const{value,done}=await rd.read();if(done)break;last=Date.now();buf+=dec.decode(value,{stream:true});let k,grew=false,thought='';
         while((k=buf.indexOf('\n'))>=0){const line=buf.slice(0,k).trim();buf=buf.slice(k+1);if(!line.startsWith('data:'))continue;let j;try{j=JSON.parse(line.slice(5))}catch(e){continue}
+          if(j.usageMetadata)usage=j.usageMetadata;
           if(j.promptFeedback&&j.promptFeedback.blockReason)throw{code:'blocked'};
           const c=j.candidates&&j.candidates[0];if(c){for(const p of(c.content&&c.content.parts)||[]){if(!p.text)continue;if(p.thought)thought=p.text;else{text+=p.text;grew=true}}if(c.finishReason)fin=c.finishReason}}
         if(thought&&opts.onThought)opts.onThought(thought);
         if(grew&&opts.onText)opts.onText({text,delta:''})}
-      return{text,truncated:fin==='MAX_TOKENS'}}
+      count();return{text,truncated:fin==='MAX_TOKENS',tokens:usage&&usage.totalTokenCount}}
     throw{code:'error'}}
-  catch(e){if(timedOut)throw{code:'timeout',text};if(opts.signal&&opts.signal.aborted)throw{code:'aborted',text};throw Object.assign({},e&&e.code?e:{code:'error'},{text})}
+  catch(e){if(r0())count();if(timedOut)throw{code:'timeout',text};if(opts.signal&&opts.signal.aborted)throw{code:'aborted',text};throw Object.assign({},e&&e.code?e:{code:'error'},{text})}
   finally{clearInterval(guard)}}
 async function getAI(){const s=await claudeAI;if(s)return s;if(!LS.get('argile.gkey'))return null;const g=(i,o)=>gemini(i,o);g.limits=async()=>({images:4});return g}
 async function saveFile(name,data){
@@ -911,7 +917,7 @@ async function sculpt(input,{images,title='Sculpture en cours…',styleKey=style
     const parts=obj&&Array.isArray(obj.parts)?obj.parts.map(clean).filter(Boolean).slice(0,200):scanParts(txt);
     const ok=await fin(parts,(obj&&typeof obj.name==='string'&&obj.name)||scanName(txt));
     if(!ok)toast("L'IA n'a pas renvoyé de modèle. Réessaie avec une autre description.");
-    else toast(res.truncated?'Modèle prêt (la réponse a été coupée : certains détails manquent).':'Modèle prêt !');
+    else toast((res.truncated?'Modèle prêt (la réponse a été coupée : certains détails manquent).':'Modèle prêt !')+(res.tokens?` ${fmtN(res.tokens)} jetons utilisés.`:''),5000);
     return ok;
   }catch(e){
     const partial=e&&e.text?scanParts(e.text):lastPrev;
@@ -1134,7 +1140,12 @@ mine=LS.get('argile.models')||[];renderGal();
 let lastFocus=null;
 function aiState(){const has=!!LS.get('argile.gkey');claudeAI.then(s=>{const el=$('#aiState'),on=!!s||has;el.classList.toggle('on',on);
   el.querySelector('span').textContent=s?'IA : Claude, incluse avec ton compte':has?`IA : Gemini prête (${LS.get('argile.gmodel')||'modèle auto'})`:'IA : pas encore activée';
-  $('#gemBox').hidden=!!s;$('#gdel').hidden=!has})}
+  $('#gemBox').hidden=!!s;$('#gdel').hidden=!has;
+  const u=LS.get('argile.usage'),use=$('#aiUse');
+  if(s){use.hidden=false;use.textContent="Avec Claude, l'IA est comprise dans ton compte : rien à compter ici."}
+  else if(has){use.hidden=false;const ok=u&&u.day===today();
+    use.innerHTML=(ok?`Aujourd'hui : <b>${fmtN(u.req)} demande${u.req>1?'s':''}</b> à l'IA, <b>${fmtN(u.tok)} jetons</b>${u.last?` (dernière : ${fmtN(u.last)})`:''}.`:"Aucune demande à l'IA aujourd'hui.")+` Offre gratuite : rien n'est facturé. Le détail exact et tes limites sont sur <a href="https://aistudio.google.com/rate-limit?timeRange=last-28-days" target="_blank" rel="noopener">AI Studio → Utilisation</a>.`}
+  else use.hidden=true})}
 function openDlg(){lastFocus=document.activeElement;$('#dlg').hidden=false;aiState();$('#dlgX').focus()}
 function closeDlg(){$('#dlg').hidden=true;if(lastFocus&&lastFocus.focus)lastFocus.focus()}
 $('#setB').onclick=openDlg;$('#dlgX').onclick=closeDlg;$('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg')closeDlg()});
