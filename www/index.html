@@ -366,7 +366,7 @@ input[type=range]{width:100%;accent-color:var(--co)}
         <li>Touche <b>Create API key</b>, puis copie la clé.</li>
         <li>Colle-la ici, puis touche <b>Tester</b>.</li>
       </ol>
-      <div class="row" style="margin-top:10px"><input class="in" id="gkey" type="password" autocomplete="off" spellcheck="false" placeholder="Ta clé (commence par AIza…)" aria-label="Clé Gemini"><button class="sm" id="gsave" style="flex:none">Tester</button></div>
+      <div class="row" style="margin-top:10px"><input class="in" id="gkey" type="password" autocomplete="off" spellcheck="false" placeholder="Colle ta clé ici" aria-label="Clé Gemini"><button class="sm" id="gsave" style="flex:none">Tester</button></div>
       <button class="sm" id="gdel" style="margin-top:8px" hidden>Retirer la clé</button>
       <p class="note">La clé reste dans ton téléphone. Avec l'offre gratuite, Google peut utiliser les demandes pour améliorer ses services : évite les photos privées.</p>
     </div>
@@ -1088,7 +1088,7 @@ function openDlg(){lastFocus=document.activeElement;$('#dlg').hidden=false;aiSta
 function closeDlg(){$('#dlg').hidden=true;if(lastFocus&&lastFocus.focus)lastFocus.focus()}
 $('#setB').onclick=openDlg;$('#dlgX').onclick=closeDlg;$('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg')closeDlg()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#dlg').hidden)closeDlg()});
-$('#gsave').onclick=async()=>{const k=$('#gkey').value.trim();if(!/^[A-Za-z0-9_\-]{20,}$/.test(k))return toast('Colle la clé complète (elle commence souvent par AIza).');
+$('#gsave').onclick=async()=>{const k=$('#gkey').value.replace(/[\s\u00A0\u200B-\u200D\u2060\uFEFF"'«»“”]/g,'');$('#gkey').value=k;if(k.length<20)return toast('La clé semble incomplète : recopie-la avec le bouton copier d\'AI Studio.',5000);
   const b=$('#gsave');b.disabled=true;b.textContent='Test…';
   try{const m=await gemModel(k);LS.set('argile.gkey',k);$('#gkey').value='';toast(`Clé valide : l'IA est prête (${m}).`,5000);aiState()}
   catch(e){toast(e&&e.code==='bad_key'?'Cette clé est refusée par Google.':e&&e.code==='rate_limited'?'Trop de demandes : réessaie dans une minute.':'Test impossible : vérifie ta connexion.',5000)}
