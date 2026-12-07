@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#15161a">
+<title>Argile 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: atelier ludique mais précis — un vrai outil, pas un jouet
+   IDEA: la sellette du sculpteur : un plateau tournant où l'argile prend forme
+   PICTURE: la vue 3D en direct, le modèle posé sur son plateau, toujours au centre
+   COLOUR+TYPE: blanc atelier, jaune pâte-à-modeler, encre noire, bleu cobalt ; Unbounded + Manrope
+   LAYOUT: barre haute, outils à gauche (dessous sur mobile), grande scène 3D à droite (dessus sur mobile) */
+:root{color-scheme:light dark;--bg:light-dark(#f4f3ee,#101113);--panel:light-dark(#fff,#191a1d);--ink:light-dark(#15161a,#f2f0ea);--mute:light-dark(#5b5e66,#a4a7ae);--line:light-dark(#e2e0d8,#2b2d32);--clay:#ffd23f;--clay2:light-dark(#fff3c4,#3a3216);--co:light-dark(#2140e8,#8b9dff);--s1:light-dark(#ffffff,#2b2d33);--s2:light-dark(#eceae4,#18191c);--s3:light-dark(#d9d6cd,#0d0e10);--r:14px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.disp{font-family:Unbounded,Manrope,sans-serif;letter-spacing:-.01em;line-height:1.05;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--co);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;gap:12px;padding:max(12px,env(safe-area-inset-top)) max(2vw,14px,env(safe-area-inset-right)) 12px max(2vw,14px,env(safe-area-inset-left));background:var(--panel);border-bottom:1px solid var(--line);position:relative;z-index:3}
+.logo{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800}
+.logo svg{width:34px;height:34px;flex:none}
+.tag{color:var(--mute);font-size:14px;font-weight:600}
+.free{margin-left:auto;background:var(--clay);color:#15161a;font-weight:800;font-size:13px;padding:7px 12px;border-radius:99px;white-space:nowrap}
+@media(max-width:520px){.tag{display:none}}
+.gear{flex:none;width:42px;height:42px;border-radius:99px;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center}
+.gear svg{width:20px;height:20px}
+.upd{display:flex;align-items:center;gap:10px;background:var(--co);color:#fff;padding:10px max(2vw,14px);font-weight:700;font-size:14px}
+.upd[hidden]{display:none}
+.upd button{border:0;border-radius:99px;padding:8px 14px;font-weight:800;min-height:40px;background:#fff;color:#15161a}
+.upd .x{background:transparent;color:#fff;font-size:20px;padding:4px 10px;margin-left:auto}
+</style>
+<header class="top">
+  <div class="logo disp">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 36 12v16L20 37 4 28V12z" fill="#ffd23f" stroke="#15161a" stroke-width="2.4" stroke-linejoin="round"/><path d="M20 21 36 12M20 21 4 12M20 21v16" stroke="#15161a" stroke-width="2.4" stroke-linejoin="round"/><path d="M20 21 4 12v16l16 9z" fill="#e8b400"/><path d="M20 21v16l16-9V12z" fill="#ffdf6b"/><path d="M20 3 36 12v16L20 37 4 28V12zM20 21 36 12M20 21 4 12M20 21v16" fill="none" stroke="#15161a" stroke-width="2.4" stroke-linejoin="round"/></svg>
+    Argile
+  </div>
+  <span class="tag">Studio 3D avec IA · prêt pour l'AD5X</span>
+  <span class="free">100 % gratuit</span>
+  <button class="gear" id="setB" aria-label="Réglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</header>
+<div class="upd" id="upd" hidden><span id="updT">Nouvelle version disponible</span><button id="updGo">Installer</button><button class="x" id="updX" aria-label="Plus tard">×</button></div>
+
+<style>
+.app{display:grid;grid-template-columns:400px minmax(0,1fr);height:calc(100dvh - 63px);min-height:560px}
+.stage{position:relative;order:2;background:radial-gradient(130% 95% at 50% 30%,var(--s1) 0%,var(--s2) 58%,var(--s3) 100%);overflow:hidden;touch-action:none}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;left:16px;top:14px;right:16px;display:flex;align-items:flex-start;gap:12px;pointer-events:none}
+.hud>*{pointer-events:auto}
+.nm{font:800 clamp(18px,2.4vw,26px)/1.1 Unbounded,sans-serif;background:transparent;border:0;border-bottom:2px dashed transparent;padding:2px 0;width:min(100%,16ch);color:var(--ink)}
+.nm:hover,.nm:focus{border-bottom-color:var(--mute);outline:none}
+.st{color:var(--mute);font-size:13px;font-weight:600;margin-top:4px}
+.views{margin-left:auto;display:flex;background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:3px;flex:none}
+.views button{border:0;background:none;padding:7px 12px;border-radius:99px;font-size:13px;font-weight:700;min-height:36px}
+.views button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.dock{position:absolute;left:16px;bottom:14px;display:flex;gap:8px;flex-wrap:wrap}
+.ib{display:inline-flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:8px 13px;font-size:13px;font-weight:700;min-height:40px}
+.ib svg{width:17px;height:17px}
+.ib[aria-pressed=true]{background:var(--clay);color:#15161a;border-color:var(--clay)}
+.busy{position:absolute;left:50%;bottom:70px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:16px;padding:12px 14px 12px 18px;display:none;align-items:center;gap:14px;width:min(92%,420px);box-shadow:0 12px 40px #0004}
+.busy.on{display:flex}
+.busy b{display:block;font-size:14px}
+.busy small{opacity:.75;font-size:13px}
+.bar{height:4px;border-radius:4px;background:#ffffff30;margin-top:7px;overflow:hidden}
+.bar i{display:block;height:100%;width:35%;background:var(--clay);border-radius:4px;animation:sl 1.3s ease-in-out infinite}
+@keyframes sl{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
+.busy button{margin-left:auto;flex:none;background:var(--clay);color:#15161a;border:0;border-radius:99px;padding:8px 14px;font-weight:800;min-height:40px}
+.msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px;color:var(--mute);font-weight:600}
+.pick{position:absolute;right:16px;top:66px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:13px;font-weight:700;display:none;max-width:60%}
+.pick.on{display:block}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr);height:auto}.stage{order:0;height:clamp(330px,54vh,560px)}.dock{bottom:10px;left:10px}.hud{left:12px;right:12px;top:10px}.views button{padding:6px 9px}}
+</style>
+<main class="app">
+<section class="stage" id="stage" aria-label="Vue 3D du modèle">
+  <div class="msg" id="stageMsg">Chargement du moteur 3D…</div>
+  <div class="hud">
+    <div><input class="nm" id="nm" value="Robot jardinier" aria-label="Nom du modèle" maxlength="40"><div class="st" id="stats">—</div></div>
+    <div class="views" role="group" aria-label="Affichage">
+      <button data-v="tex" aria-pressed="true">Texturé</button><button data-v="clay" aria-pressed="false">Argile</button><button data-v="wire" aria-pressed="false">Filaire</button>
+    </div>
+  </div>
+  <div class="dock">
+    <button class="ib" id="turn" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/></svg>Plateau</button>
+    <button class="ib" id="recenter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Recentrer</button>
+    <button class="ib" id="undoB" title="Annuler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span class="sr">Annuler</span></button>
+    <button class="ib" id="redoB" title="Rétablir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg><span class="sr">Rétablir</span></button>
+  </div>
+  <div class="pick" id="pick"></div>
+  <div class="busy" id="busy" role="status" aria-live="polite">
+    <div style="flex:1"><b id="busyT">Sculpture en cours…</b><small id="busyS">L'IA assemble les pièces</small><div class="bar"><i></i></div></div>
+    <button id="stop">Arrêter</button>
+  </div>
+</section>
+
+<style>
+.panel{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden;order:1}
+.tabs{display:flex;gap:4px;overflow-x:auto;padding:10px 10px 0;border-bottom:1px solid var(--line);scrollbar-width:none;flex:none}
+.tabs button{flex:none;border:0;background:none;padding:10px 12px 12px;font-weight:700;font-size:14px;color:var(--mute);border-bottom:3px solid transparent;min-height:44px}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--clay)}
+.panes{overflow-y:auto;padding:18px 18px 28px;flex:1}
+.pane{display:none}.pane.on{display:block}
+.pane h2{font-size:21px;margin:0 0 6px}
+.lead{color:var(--mute);font-size:14px;margin:0 0 14px}
+.lab{display:block;font-weight:800;font-size:13px;margin:16px 0 7px}
+textarea,.in,select{width:100%;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:11px 13px;font-size:16px}
+textarea{min-height:92px;resize:vertical}
+textarea:focus,.in:focus,select:focus{border-color:var(--co);outline:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:6px 11px;font-size:13px;font-weight:600;min-height:34px}
+.chip:hover{border-color:var(--ink)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px}
+.seg button{border:0;background:none;border-radius:9px;padding:9px 4px;font-weight:700;font-size:13px;min-height:42px}
+.seg button[aria-pressed=true]{background:var(--panel);box-shadow:0 1px 4px #0002;outline:1.5px solid var(--ink)}
+.go{width:100%;margin-top:18px;border:0;border-radius:14px;background:var(--clay);color:#15161a;font:800 16px Unbounded,sans-serif;padding:16px;min-height:54px;box-shadow:0 3px 0 #c99a00}
+.go:active{transform:translateY(2px);box-shadow:0 1px 0 #c99a00}
+.go:disabled{opacity:.5;cursor:wait}
+.alt{width:100%;margin-top:10px;border:1.5px solid var(--ink);background:none;border-radius:14px;padding:12px;font-weight:800;min-height:48px}
+.note{font-size:13px;color:var(--mute);margin:14px 0 0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row>*{flex:1}
+input[type=range]{width:100%;accent-color:var(--co)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(max-width:900px){.panel{border-right:0;border-top:1px solid var(--line)}.panes{overflow:visible}}
+</style>
+<aside class="panel">
+  <nav class="tabs" role="tablist" aria-label="Outils">
+    <button role="tab" data-t="txt" aria-selected="true">Texte → 3D</button>
+    <button role="tab" data-t="img" aria-selected="false">Images & texte</button>
+    <button role="tab" data-t="tex" aria-selected="false">Texture</button>
+    <button role="tab" data-t="edit" aria-selected="false">Retouche</button>
+    <button role="tab" data-t="anim" aria-selected="false">Animation</button>
+    <button role="tab" data-t="exp" aria-selected="false">Export</button>
+    <button role="tab" data-t="gal" aria-selected="false">Créations</button>
+  </nav>
+  <div class="panes">
+
+    <section class="pane on" id="p-txt">
+      <h2>Décris ton objet</h2>
+      <p class="lead">L'IA le sculpte pièce par pièce, en direct sur le plateau.</p>
+      <textarea id="prompt" aria-label="Description">Un petit dragon violet qui dort sur un tas de pièces d'or</textarea>
+      <div class="chips" id="ideas"></div>
+      <span class="lab">Style</span>
+      <div class="seg" id="style"><button data-v="cartoon" aria-pressed="true">Cartoon</button><button data-v="lowpoly" aria-pressed="false">Low-poly</button><button data-v="realiste" aria-pressed="false">Réaliste</button><button data-v="voxel" aria-pressed="false">Voxel</button></div>
+      <span class="lab">Détail</span>
+      <div class="seg" id="detail"><button data-v="14" aria-pressed="false">Simple</button><button data-v="32" aria-pressed="false">Normal</button><button data-v="64" aria-pressed="false">Détaillé</button><button data-v="110" aria-pressed="true">Maximum</button></div>
+      <label class="chk"><input type="checkbox" id="ad5x" checked> <span>Pensé pour l'AD5X : 4 couleurs max, base stable, rien qui flotte</span></label>
+      <button class="go" id="genTxt">Générer le modèle</button>
+      <p class="note">Les modèles sont assemblés à partir de formes simples (cubes, sphères, cylindres…) : parfait pour les jeux, les prototypes et l'impression 3D.</p>
+    </section>
+
+    <style>
+    .drop{display:grid;place-items:center;text-align:center;border:2px dashed var(--line);border-radius:16px;min-height:120px;padding:16px;cursor:pointer;background:var(--bg)}
+    .drop:hover,.drop.over{border-color:var(--co)}
+    .drop span{font-weight:600;color:var(--mute);font-size:14px}.drop b{color:var(--ink);font-size:16px}
+    .thumbs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+    .thumbs:empty{display:none}
+    .th{position:relative;border-radius:12px;overflow:hidden;border:2px solid var(--line);background:var(--s2)}
+    .th.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--clay)}
+    .th button.pk{display:block;width:100%;border:0;padding:0;background:none}
+    .th img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+    .th .x{position:absolute;top:4px;right:4px;width:28px;height:28px;border:0;border-radius:99px;background:var(--panel);font-weight:800;line-height:1}
+    </style>
+    <section class="pane" id="p-img">
+      <h2>Images et texte → impression</h2>
+      <p class="lead">Ajoute jusqu'à 4 images ou écris un texte : ils deviennent un modèle 3D, une plaque en couleurs ou un relief, prêts pour ton AD5X.</p>
+      <label class="drop" id="drop"><input type="file" id="file" accept="image/*" multiple class="sr"><span><b>Ajoute tes images</b><br>Touche pour en choisir (jusqu'à 4) ou glisse-les ici</span></label>
+      <div class="thumbs" id="thumbs"></div>
+      <span class="lab">Transformer en</span>
+      <div class="seg" id="imode"><button data-v="ai" aria-pressed="true">Objet 3D (IA)</button><button data-v="plaque" aria-pressed="false">Plaque couleur</button><button data-v="texte" aria-pressed="false">Texte</button><button data-v="relief" aria-pressed="false">Relief</button></div>
+      <p class="note" id="imodeNote"></p>
+      <div id="textOpt" hidden>
+        <span class="lab">Ton texte (3 lignes maximum)</span>
+        <textarea id="ptxt" aria-label="Texte de la plaque" style="min-height:70px" maxlength="60">Atelier</textarea>
+        <div class="row" style="margin-top:10px">
+          <label class="clr">Lettres <input type="color" id="pfg" value="#15161a"></label>
+          <label class="clr">Fond <input type="color" id="pbg" value="#ffd23f"></label>
+        </div>
+        <label class="chk"><input type="checkbox" id="pbord" checked> <span>Bordure de la couleur des lettres</span></label>
+      </div>
+      <div id="plaqueOpt" hidden>
+        <div id="pcolWrap"><span class="lab">Couleurs (bobines de l'AD5X)</span>
+        <div class="seg" id="pcol"><button data-v="2" aria-pressed="false">2</button><button data-v="3" aria-pressed="false">3</button><button data-v="4" aria-pressed="true">4</button></div>
+        <span class="lab">Contour autour du dessin</span>
+        <div class="seg" id="pout"><button data-v="none" aria-pressed="true">Aucun</button><button data-v="#f4f4f2" aria-pressed="false">Blanc</button><button data-v="#15161a" aria-pressed="false">Noir</button></div></div>
+        <span class="lab">Épaisseur de la plaque : <span id="thv">3 mm</span></span>
+        <input type="range" id="thick" min="15" max="80" value="30" aria-label="Épaisseur">
+        <label class="chk"><input type="checkbox" id="praise"> <span>Couleurs en relief (lettres et motifs surélevés)</span></label>
+        <label class="chk"><input type="checkbox" id="pring"> <span>Anneau de porte-clés</span></label>
+      </div>
+      <style>.clr{display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px;border:1.5px solid var(--line);border-radius:12px;padding:6px 10px;background:var(--bg)}.clr input{width:44px;height:36px;border:0;padding:0;background:none}</style>
+      <div id="reliefOpt" hidden>
+        <span class="lab">Profondeur du relief</span>
+        <input type="range" id="depth" min="5" max="60" value="25" aria-label="Profondeur">
+        <label class="chk"><input type="checkbox" id="inv"> <span>Inverser (le sombre ressort)</span></label>
+      </div>
+      <button class="go" id="genImg">Créer le fichier d'impression</button>
+      <p class="note">Plaque couleur et Relief fonctionnent sans IA, directement dans ton appareil, en haute résolution.</p>
+    </section>
+
+    <section class="pane" id="p-tex">
+      <h2>Retexturer</h2>
+      <p class="lead">Change toutes les couleurs et matières du modèle avec une idée.</p>
+      <input class="in" id="theme" value="Or et rubis, style trésor royal" aria-label="Thème de texture">
+      <div class="chips" id="themes"></div>
+      <button class="go" id="genTex">Retexturer avec l'IA</button>
+      <span class="lab">Palettes rapides (sans IA)</span>
+      <div class="chips" id="pals"></div>
+    </section>
+
+    <style>
+    .parts{max-height:260px;overflow-y:auto;border:1px solid var(--line);border-radius:12px;margin-top:8px}
+    .parts button{display:flex;align-items:center;gap:10px;width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:9px 12px;text-align:left;font-size:14px;min-height:42px}
+    .parts button:last-child{border-bottom:0}
+    .parts button[aria-pressed=true]{background:var(--clay2);font-weight:800}
+    .parts i{width:16px;height:16px;border-radius:5px;flex:none;border:1px solid #0003}
+    .parts small{margin-left:auto;color:var(--mute);font-size:12px}
+    .ed{border:1.5px solid var(--ink);border-radius:14px;padding:12px;margin-top:10px}
+    .ed input[type=color]{width:52px;height:44px;flex:none;border:1px solid var(--line);border-radius:10px;padding:2px;background:var(--bg)}
+    .sm{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 10px;font-weight:700;font-size:13px;min-height:42px}
+    </style>
+    <section class="pane" id="p-edit">
+      <h2>Retoucher</h2>
+      <p class="lead">Demande une modification en une phrase, ou touche une pièce sur le plateau.</p>
+      <textarea id="refine" aria-label="Modification" style="min-height:70px">Ajoute-lui un chapeau de paille et une écharpe rouge</textarea>
+      <button class="go" id="genRef">Modifier avec l'IA</button>
+      <span class="lab" id="partsLab">Pièces</span>
+      <div class="ed" id="ed" hidden>
+        <div class="row"><input class="in" id="pn" aria-label="Nom de la pièce" maxlength="40"><input type="color" id="pc" aria-label="Couleur"></div>
+        <div class="row" style="margin-top:8px"><select id="pm" aria-label="Matière"><option value="mat">Mat</option><option value="brillant">Brillant</option><option value="metal">Métal</option><option value="verre">Verre</option><option value="emissif">Lumineux</option></select></div>
+        <span class="lab" style="margin-top:10px">Taille <span id="psv">100 %</span></span>
+        <input type="range" id="ps" min="30" max="250" value="100" aria-label="Taille de la pièce">
+        <div class="row" style="margin-top:8px"><button class="sm" id="pdup">Dupliquer</button><button class="sm" id="pdel">Supprimer</button><button class="sm" id="pnone">Fermer</button></div>
+      </div>
+      <div class="parts" id="parts"></div>
+    </section>
+
+    <style>
+    .anims{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .anims button{border:1.5px solid var(--line);background:var(--bg);border-radius:14px;padding:12px;text-align:left;min-height:64px}
+    .anims b{display:block;font-size:15px}.anims small{color:var(--mute);font-size:12px}
+    .anims button[aria-pressed=true]{border-color:var(--ink);background:var(--clay2)}
+    </style>
+    <section class="pane" id="p-anim">
+      <h2>Animer</h2>
+      <p class="lead">Les bras, jambes, ailes et roues repérés par l'IA bougent tout seuls. L'animation part avec l'export GLB.</p>
+      <div class="anims" id="anims"></div>
+      <span class="lab">Vitesse</span>
+      <input type="range" id="speed" min="25" max="250" value="100" aria-label="Vitesse">
+    </section>
+
+    <style>
+    .fmts{display:grid;gap:8px;margin-top:14px}
+    .fmts label{display:flex;gap:12px;align-items:center;border:1.5px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;background:var(--bg)}
+    .fmts label:has(input:checked){border-color:var(--ink);background:var(--clay2)}
+    .fmts input{width:20px;height:20px;accent-color:var(--ink);flex:none}
+    .fmts b{display:block}.fmts small{color:var(--mute);font-size:13px}
+    .fit{margin-top:8px;font-size:14px;border-radius:12px;background:var(--bg);border:1px solid var(--line);padding:10px 12px;display:grid;gap:3px}
+    .fit b{font-size:16px}.fit .ok{color:light-dark(#137a3a,#5fd38a);font-weight:700}.fit .bad{color:light-dark(#b3261e,#ff8a80);font-weight:700}.fit .warn{color:light-dark(#8a5a00,#ffd23f);font-weight:600}
+    .pal{display:grid;gap:8px;margin-top:10px}
+    .pal div{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:1px 10px;align-items:center;font-size:14px}
+    .pal i{width:30px;height:30px;border-radius:8px;border:1px solid #0003;grid-row:span 2}
+    .pal span{color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums}
+    .pal small{grid-column:2/4;color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .chk{display:flex;gap:10px;align-items:center;margin-top:14px;font-size:14px;font-weight:600;cursor:pointer}
+    .chk input{width:20px;height:20px;flex:none;accent-color:var(--ink)}
+    .steps{margin:18px 0 0;padding:14px 14px 14px 34px;font-size:14px;display:grid;gap:7px;background:var(--bg);border:1px solid var(--line);border-radius:14px}
+    .steps b{font-weight:800}
+    </style>
+    <section class="pane" id="p-exp">
+      <h2>Exporter</h2>
+      <p class="lead">Prépare ton modèle pour ton AD5X : bonne taille, 4 couleurs de l'IFS et fichiers prêts pour Orca-Flashforge.</p>
+      <div class="seg" id="emode"><button data-v="print" aria-pressed="true">Imprimer (AD5X)</button><button data-v="file" aria-pressed="false">Fichier 3D</button></div>
+      <div id="ex-print">
+        <span class="lab">Ton imprimante</span>
+        <select id="printer" aria-label="Imprimante">
+          <option value="ad5x">AD5X — multicolore, IFS 4 filaments</option>
+          <optgroup label="Autres Flashforge">
+          <option value="ad5m">Adventurer 5M / 5M Pro</option>
+          <option value="ad4">Adventurer 4 / 4 Pro / 4 Lite</option>
+          <option value="ad3">Adventurer 3 / 3 Pro</option>
+          <option value="f3">Finder 3</option>
+          </optgroup>
+        </select>
+        <span class="lab" id="mmLab">Hauteur imprimée (mm)</span>
+        <div class="row"><input class="in" type="number" id="mm" value="80" min="10" max="300" inputmode="numeric" aria-label="Hauteur en millimètres"><button class="sm" id="mmMax" style="flex:none">Taille max</button></div>
+        <div class="fit" id="fitInfo" aria-live="polite"></div>
+        <div id="colBlock">
+          <div id="ncolWrap"><span class="lab">Nombre de couleurs (bobines de l'IFS)</span>
+          <div class="seg" id="ncol"><button data-v="1" aria-pressed="false">1</button><button data-v="2" aria-pressed="false">2</button><button data-v="3" aria-pressed="false">3</button><button data-v="4" aria-pressed="true">4</button></div></div>
+          <div class="pal" id="pal"></div>
+          <label class="chk"><input type="checkbox" id="pprev"> Voir le modèle avec ces filaments</label>
+          <p class="note">À chaque changement de couleur, l'AD5X purge un peu de filament : moins de couleurs = impression plus rapide et moins de déchets.</p>
+        </div>
+        <label class="chk" id="socleRow"><input type="checkbox" id="socle"> Ajouter un socle de 3 mm (tient mieux sur le plateau)</label>
+        <button class="go" id="printB">Télécharger pour l'AD5X</button>
+        <ol class="steps" id="steps"></ol>
+      </div>
+      <div id="ex-file" hidden>
+        <div class="fmts">
+          <label><input type="radio" name="fmt" value="glb" checked><span><b>GLB</b><small>Blender, Unity, Godot, sites web — avec couleurs et animation</small></span></label>
+          <label><input type="radio" name="fmt" value="obj"><span><b>OBJ</b><small>Format universel, formes seulement</small></span></label>
+        </div>
+        <button class="go" id="expB">Télécharger</button>
+      </div>
+      <button class="alt" id="shot">Enregistrer une image (PNG)</button>
+      <p class="note">Le fichier arrive dans un .zip : ouvre-le sur ton ordinateur avant de l'importer.</p>
+    </section>
+
+    <style>
+    .gal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+    .card{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg);position:relative}
+    .card button.open{display:block;width:100%;border:0;padding:0;background:none;text-align:left}
+    .card img,.card .ph{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--s2)}
+    .card span{display:block;padding:8px 10px;font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .card .del{position:absolute;top:6px;right:6px;border:0;border-radius:99px;background:var(--panel);width:32px;height:32px;font-weight:800;font-size:15px;line-height:1}
+    .empty{grid-column:1/-1;color:var(--mute);font-size:14px;border:1.5px dashed var(--line);border-radius:14px;padding:18px;text-align:center}
+    </style>
+    <section class="pane" id="p-gal">
+      <h2>Mes créations</h2>
+      <p class="lead" id="galInfo">Enregistre tes modèles pour les retrouver plus tard.</p>
+      <button class="go" id="saveB">Enregistrer ce modèle</button>
+      <div class="gal" id="gal"></div>
+      <span class="lab">Exemples</span>
+      <div class="gal" id="exs"></div>
+    </section>
+  </div>
+</aside>
+</main>
+
+<style>
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,140%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:700;font-size:14px;max-width:min(92vw,460px);z-index:30;transition:transform .25s}
+.toast.on{transform:translate(-50%,0)}
+</style>
+<style>
+.dlg{position:fixed;inset:0;z-index:20;background:#0008;display:grid;place-items:center;padding:14px}
+.dlg[hidden]{display:none}
+.box{background:var(--panel);color:var(--ink);border-radius:22px;width:min(560px,100%);max-height:min(88dvh,900px);overflow:auto;padding:20px 18px calc(24px + env(safe-area-inset-bottom));box-shadow:0 20px 60px #0006}
+.box h2{font-size:22px;margin:0;flex:1}
+.box h3{font:800 16px Unbounded,sans-serif;margin:22px 0 8px}
+.aiS{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:14px;padding:8px 12px;border-radius:99px;background:var(--bg);border:1px solid var(--line);margin:0}
+.aiS i{width:10px;height:10px;border-radius:9px;background:#b3261e}.aiS.on i{background:#1f9d55}
+.box a{color:var(--co);font-weight:700}
+</style>
+<div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgT">
+  <div class="box">
+    <div class="row"><h2 id="dlgT">Réglages</h2><button class="sm" id="dlgX" style="flex:none">Fermer</button></div>
+    <h3>Intelligence artificielle</h3>
+    <p class="aiS" id="aiState"><i></i><span>…</span></p>
+    <div id="gemBox">
+      <p class="note">Dans l'appli, l'IA d'Argile utilise Google Gemini, gratuit avec ta clé personnelle :</p>
+      <ol class="steps" style="margin-top:10px">
+        <li>Ouvre <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> avec ton compte Google.</li>
+        <li>Touche <b>Create API key</b>, puis copie la clé.</li>
+        <li>Colle-la ici, puis touche <b>Tester</b>.</li>
+      </ol>
+      <div class="row" style="margin-top:10px"><input class="in" id="gkey" type="password" autocomplete="off" spellcheck="false" placeholder="Ta clé (commence par AIza…)" aria-label="Clé Gemini"><button class="sm" id="gsave" style="flex:none">Tester</button></div>
+      <button class="sm" id="gdel" style="margin-top:8px" hidden>Retirer la clé</button>
+      <p class="note">La clé reste dans ton téléphone. Avec l'offre gratuite, Google peut utiliser les demandes pour améliorer ses services : évite les photos privées.</p>
+    </div>
+    <h3>Mes créations</h3>
+    <p class="note" style="margin:0 0 10px">Garde une copie de toutes tes créations dans un fichier, ou remets-les sur un autre appareil.</p>
+    <div class="row"><button class="sm" id="bkOut">Sauvegarder</button><label class="sm" style="text-align:center;cursor:pointer">Restaurer<input type="file" id="bkIn" accept=".json,application/json" class="sr"></label></div>
+    <div id="verBox" hidden><h3>Version</h3><p class="note" id="verT" style="margin:0 0 10px"></p><button class="sm" id="updB">Rechercher une mise à jour</button></div>
+    <h3>À propos</h3>
+    <p class="note" style="margin:0">Argile est 100 % gratuit. Les modèles de l'IA sont assemblés à partir de formes simples. Plaques, textes et reliefs sont calculés dans ton appareil, même sans internet.</p>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/exporters/GLTFExporter.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/exporters/STLExporter.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/exporters/OBJExporter.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+(()=>{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const toastEl=$('#toast');let tT;
+function toast(m,ms=3600){toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>toastEl.classList.remove('on'),ms)}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+
+/* ---------- Exemples (faits main) ---------- */
+const EX=[
+{name:'Robot jardinier',style:'cartoon',parts:[
+{n:'corps',s:'box',p:[0,1.35,0],d:[1.2,1.1,.8],c:'#3d7be0'},
+{n:'plastron',s:'box',p:[0,1.4,.41],d:[.62,.42,.04],c:'#ffd23f',m:'brillant'},
+{n:'bouton rouge',s:'sphere',p:[-.15,1.4,.44],d:[.1,.1,.06],c:'#e63946',m:'emissif'},
+{n:'bouton vert',s:'sphere',p:[.15,1.4,.44],d:[.1,.1,.06],c:'#2bb673',m:'emissif'},
+{n:'cou',s:'cylinder',p:[0,1.97,0],d:[.3,.16,.3],c:'#8a94a6',m:'metal'},
+{n:'tête',s:'box',p:[0,2.4,0],d:[.95,.7,.75],c:'#dfe4ea',m:'metal'},
+{n:'œil gauche',s:'sphere',p:[-.2,2.46,.37],d:[.2,.2,.1],c:'#14161a',m:'brillant'},
+{n:'œil droit',s:'sphere',p:[.2,2.46,.37],d:[.2,.2,.1],c:'#14161a',m:'brillant'},
+{n:'bouche',s:'box',p:[0,2.2,.38],d:[.34,.05,.03],c:'#14161a'},
+{n:'antenne',s:'cylinder',p:[0,2.93,0],d:[.05,.36,.05],c:'#8a94a6',m:'metal'},
+{n:'lumière',s:'sphere',p:[0,3.14,0],d:[.16,.16,.16],c:'#ff5a4e',m:'emissif'},
+{n:'oreille gauche',s:'cylinder',p:[-.5,2.4,0],d:[.22,.1,.22],r:[0,0,90],c:'#ffd23f'},
+{n:'oreille droite',s:'cylinder',p:[.5,2.4,0],d:[.22,.1,.22],r:[0,0,90],c:'#ffd23f'},
+{n:'épaule gauche',s:'sphere',p:[-.66,1.75,0],d:[.3,.3,.3],c:'#ffd23f'},
+{n:'épaule droite',s:'sphere',p:[.66,1.75,0],d:[.3,.3,.3],c:'#ffd23f'},
+{n:'bras gauche',s:'capsule',p:[-.75,1.4,0],d:[.22,.8,.22],c:'#8a94a6',m:'metal',a:'swingB',v:[-.75,1.8,0]},
+{n:'main gauche',s:'sphere',p:[-.75,.95,0],d:[.28,.28,.28],c:'#ffd23f',a:'swingB',v:[-.75,1.8,0]},
+{n:'bras droit',s:'capsule',p:[.75,1.4,0],d:[.22,.8,.22],c:'#8a94a6',m:'metal',a:'swingA',v:[.75,1.8,0]},
+{n:'main droite',s:'sphere',p:[.75,.95,0],d:[.28,.28,.28],c:'#ffd23f',a:'swingA',v:[.75,1.8,0]},
+{n:'pot de fleur',s:'cylinder',t:1.3,p:[.75,.74,.22],d:[.3,.28,.3],c:'#c8643b',a:'swingA',v:[.75,1.8,0]},
+{n:'fleur',s:'sphere',p:[.75,.94,.22],d:[.2,.2,.2],c:'#ff7ab8',a:'swingA',v:[.75,1.8,0]},
+{n:'jambe gauche',s:'cylinder',p:[-.3,.5,0],d:[.28,.6,.28],c:'#8a94a6',m:'metal',a:'swingA',v:[-.3,.8,0]},
+{n:'pied gauche',s:'box',p:[-.3,.1,.08],d:[.4,.2,.56],c:'#3d7be0',a:'swingA',v:[-.3,.8,0]},
+{n:'jambe droite',s:'cylinder',p:[.3,.5,0],d:[.28,.6,.28],c:'#8a94a6',m:'metal',a:'swingB',v:[.3,.8,0]},
+{n:'pied droit',s:'box',p:[.3,.1,.08],d:[.4,.2,.56],c:'#3d7be0',a:'swingB',v:[.3,.8,0]}]},
+{name:'Maison champignon',style:'lowpoly',parts:[
+{n:'herbe',s:'cylinder',p:[0,.04,0],d:[3.6,.08,3.6],c:'#5fb34a'},
+{n:'pied',s:'cylinder',t:.85,p:[0,.88,0],d:[1.2,1.6,1.2],c:'#f3e9d2'},
+{n:'dessous',s:'cylinder',p:[0,1.66,0],d:[2.7,.06,2.7],c:'#f7d9b0'},
+{n:'chapeau',s:'hemi',p:[0,2.38,0],d:[2.9,1.4,2.9],c:'#e0412f',m:'brillant'},
+{n:'pois',s:'sphere',p:[0,3.06,0],d:[.5,.2,.5],c:'#fff7ea'},
+{n:'pois',s:'sphere',p:[.75,2.75,.65],d:[.42,.42,.42],c:'#fff7ea'},
+{n:'pois',s:'sphere',p:[-.9,2.55,.6],d:[.42,.42,.42],c:'#fff7ea'},
+{n:'pois',s:'sphere',p:[.2,2.45,1.2],d:[.42,.42,.42],c:'#fff7ea'},
+{n:'pois',s:'sphere',p:[-.4,2.6,-1.1],d:[.42,.42,.42],c:'#fff7ea'},
+{n:'pois',s:'sphere',p:[1.15,2.4,-.55],d:[.42,.42,.42],c:'#fff7ea'},
+{n:'cheminée',s:'cylinder',p:[-.7,2.9,-.3],d:[.22,.5,.22],c:'#8c8c8c'},
+{n:'porte',s:'box',p:[0,.48,.57],d:[.42,.66,.1],c:'#7a4a2a'},
+{n:'poignée',s:'sphere',p:[.12,.48,.63],d:[.07,.07,.07],c:'#ffd23f',m:'metal'},
+{n:'fenêtre',s:'cylinder',r:[90,0,0],p:[0,1.18,.54],d:[.32,.06,.32],c:'#ffd23f',m:'emissif'},
+{n:'cadre',s:'torus',p:[0,1.18,.57],d:[.38,.06,.06],c:'#7a4a2a'},
+{n:'petit pied',s:'cylinder',p:[1.25,.28,.85],d:[.2,.4,.2],c:'#f3e9d2'},
+{n:'petit chapeau',s:'hemi',p:[1.25,.6,.85],d:[.62,.3,.62],c:'#ff9f1c'},
+{n:'caillou',s:'sphere',p:[-.3,.1,1.1],d:[.3,.14,.24],c:'#b9b3a8'},
+{n:'caillou',s:'sphere',p:[.2,.1,1.35],d:[.28,.12,.22],c:'#b9b3a8'}]},
+{name:'Fusée',style:'realiste',parts:[
+{n:'fuselage',s:'cylinder',p:[0,2.4,0],d:[1,2.6,1],c:'#eef1f4',m:'brillant'},
+{n:'coiffe',s:'cone',p:[0,4.25,0],d:[1,1.1,1],c:'#d62839',m:'brillant'},
+{n:'pointe',s:'sphere',p:[0,4.82,0],d:[.1,.1,.1],c:'#9aa3ad',m:'metal'},
+{n:'bande',s:'cylinder',p:[0,2,0],d:[1.03,.16,1.03],c:'#d62839',m:'brillant'},
+{n:'hublot',s:'cylinder',r:[90,0,0],p:[0,3,.49],d:[.42,.06,.42],c:'#3aa7d8',m:'brillant'},
+{n:'cadre hublot',s:'torus',p:[0,3,.52],d:[.5,.07,.07],c:'#9aa3ad',m:'metal'},
+{n:'aileron',s:'box',p:[0,1.4,.65],d:[.08,.8,.5],c:'#d62839'},
+{n:'aileron',s:'box',p:[.563,1.4,-.325],r:[0,120,0],d:[.08,.8,.5],c:'#d62839'},
+{n:'aileron',s:'box',p:[-.563,1.4,-.325],r:[0,240,0],d:[.08,.8,.5],c:'#d62839'},
+{n:'tuyère',s:'cylinder',t:.7,p:[0,.95,0],d:[.62,.4,.62],c:'#5b6168',m:'metal'},
+{n:'flamme',s:'cone',r:[180,0,0],p:[0,.45,0],d:[.46,.6,.46],c:'#ffb703',m:'emissif',a:'spin'}]}
+];
+const IDEAS=['Un chevalier avec une épée et un bouclier','Une voiture de course cartoon','Un chat astronaute','Un château fort sur une colline','Un champignon géant lumineux','Un dinosaure T-rex','Un hélicoptère avec hélice'];
+const THEMES=['Bois ancien','Glace et cristal','Camouflage militaire','Bonbons pastel','Lave et obsidienne'];
+
+if(!window.THREE||!THREE.OrbitControls){$('#stageMsg').textContent="Le moteur 3D n'a pas pu se charger. Vérifie ta connexion puis recharge la page.";return}
+if(THREE.ColorManagement)THREE.ColorManagement.legacyMode=false;
+
+/* ---------- État ---------- */
+let model=JSON.parse(JSON.stringify(EX[0])), view='tex', anim='none', speed=1, turntable=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+let sel=-1, hist=[], fut=[], baseScale=1, dims=new THREE.Vector3(1,1,1), exporting=false, reliefTex=null;
+let style='cartoon', detail=110, imode='ai', imgs=[], act=0;
+
+/* ---------- Scène ---------- */
+const stage=$('#stage');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);$('#stageMsg').remove();
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(36,1,.05,200);cam.position.set(5,3.6,7);
+const ctl=new THREE.OrbitControls(cam,renderer.domElement);ctl.enableDamping=true;ctl.minDistance=1.2;ctl.maxDistance=40;ctl.target.set(0,1.4,0);
+if(THREE.RoomEnvironment){const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new THREE.RoomEnvironment(),.04).texture}
+scene.add(new THREE.HemisphereLight(0xffffff,0x8a8070,.5));
+const sun=new THREE.DirectionalLight(0xffffff,1.5);sun.position.set(4,9,5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:.5,far:30});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.0004;sun.shadow.normalBias=.02;scene.add(sun);
+const discMat=new THREE.MeshStandardMaterial({roughness:.92});
+const disc=new THREE.Mesh(new THREE.CylinderGeometry(2.7,2.8,.2,96),discMat);disc.position.y=-.1;disc.receiveShadow=true;scene.add(disc);
+const band=new THREE.Mesh(new THREE.CylinderGeometry(2.82,2.82,.06,96),new THREE.MeshStandardMaterial({color:0xffd23f,roughness:.6}));band.position.y=-.17;scene.add(band);
+const holder=new THREE.Group();holder.name='Modele';scene.add(holder);
+let root=new THREE.Group();root.name='Centre';holder.add(root);
+const selBox=new THREE.BoxHelper(undefined,0x2140e8);selBox.visible=false;scene.add(selBox);
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+function themeScene(){discMat.color.set(isDark()?0x2a2c31:0xe8e5dc);if(view==='wire')refreshMats()}
+new MutationObserver(themeScene).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',themeScene);themeScene();
+const ro=new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()});ro.observe(stage);
+
+/* ---------- Géométries & matières ---------- */
+const SH=['box','sphere','cylinder','cone','torus','capsule','hemi','pyramid'];
+const flat=()=>model.style==='lowpoly'||model.style==='voxel';
+function geo(pt,hi){
+  const d=pt.d.map(v=>Math.max(.005,v)),S=flat()?7:(hi?96:48);let g;
+  switch(pt.s){
+    case 'sphere':g=new THREE.SphereGeometry(.5,S,Math.max(5,S*.6|0));g.scale(d[0],d[1],d[2]);break;
+    case 'hemi':{const pts=[new THREE.Vector2(0,0)];const n=Math.max(4,S/3|0);for(let k=0;k<=n;k++){const a=k/n*Math.PI/2;pts.push(new THREE.Vector2(Math.max(1e-4,.5*Math.cos(a)),.5*Math.sin(a)))}g=new THREE.LatheGeometry(pts,S);g.translate(0,-.25,0);g.scale(d[0],d[1]*2,d[2]);break}
+    case 'cylinder':{const t=pt.t==null?1:pt.t;g=new THREE.CylinderGeometry(.5*t,.5,1,S);g.scale(d[0],d[1],d[2]);break}
+    case 'cone':g=new THREE.ConeGeometry(.5,1,S);g.scale(d[0],d[1],d[2]);break;
+    case 'pyramid':g=new THREE.ConeGeometry(.5,1,4);g.rotateY(Math.PI/4);g.scale(d[0]*1.414,d[1],d[2]*1.414);break;
+    case 'torus':g=new THREE.TorusGeometry(Math.max(.005,(d[0]-d[1])/2),d[1]/2,Math.max(6,S/2|0),S);break;
+    case 'capsule':{const r=Math.min(d[0],d[2])/2;g=new THREE.CapsuleGeometry(r,Math.max(0,d[1]-2*r),Math.max(3,S/6|0),S);g.scale(d[0]/(2*r),1,d[2]/(2*r));break}
+    default:g=new THREE.BoxGeometry(d[0],d[1],d[2]);
+  }
+  return g;
+}
+const grad=(()=>{const t=new THREE.DataTexture(new Uint8Array([95,95,95,255,175,175,175,255,255,255,255,255]),3,1);t.minFilter=t.magFilter=THREE.NearestFilter;t.needsUpdate=true;return t})();
+function mat(pt,forExport,idx){
+  const c=new THREE.Color(!forExport&&printPrev&&printMap&&idx!=null&&printMap[idx]?printMap[idx]:pt.c),m=pt.m||'mat';
+  if(!forExport&&view==='clay')return new THREE.MeshStandardMaterial({color:0xd9d1c3,roughness:.9,flatShading:flat()});
+  if(!forExport&&view==='wire')return new THREE.MeshBasicMaterial({color:isDark()?0xf2f0ea:0x15161a,wireframe:true});
+  if(!forExport&&model.style==='cartoon'&&m!=='verre'&&m!=='emissif'&&m!=='metal')return new THREE.MeshToonMaterial({color:c,gradientMap:grad});
+  const o={color:c,roughness:.8,metalness:0,flatShading:flat()};
+  if(m==='brillant')o.roughness=.22;if(m==='metal'){o.roughness=.3;o.metalness=.9}
+  if(m==='verre'){o.roughness=.05;o.transparent=true;o.opacity=.45}
+  if(m==='emissif'){o.emissive=c;o.emissiveIntensity=.9}
+  return new THREE.MeshStandardMaterial(o);
+}
+function reliefMat(forExport){
+  if(!forExport&&view==='clay')return new THREE.MeshStandardMaterial({color:0xd9d1c3,roughness:.9});
+  if(!forExport&&view==='wire')return new THREE.MeshBasicMaterial({color:isDark()?0xf2f0ea:0x15161a,wireframe:true});
+  return new THREE.MeshStandardMaterial({map:reliefTex,roughness:.7});
+}
+
+/* ---------- Nettoyage des données ---------- */
+const okC=c=>/^#[0-9a-f]{6}$/i.test(c)?c:(/^#[0-9a-f]{3}$/i.test(c)?'#'+c.slice(1).split('').map(x=>x+x).join(''):'#c9c4ba');
+function clean(pt){
+  if(!pt||typeof pt!=='object')return null;
+  const num=(v,d,lim)=>{v=+v;return isFinite(v)?Math.max(-lim,Math.min(lim,v)):d};
+  const arr=(a,d,lim=60)=>Array.isArray(a)?[0,1,2].map(k=>num(a[k],d[k],lim)):d.slice();
+  const o={n:String(pt.n||'pièce').slice(0,40),s:SH.includes(pt.s)?pt.s:'box',p:arr(pt.p,[0,0,0]),d:arr(pt.d,[.5,.5,.5]).map(v=>Math.max(.005,Math.abs(v))),c:okC(String(pt.c||''))};
+  if(pt.r)o.r=arr(pt.r,[0,0,0],720);
+  if(['brillant','metal','verre','emissif'].includes(pt.m))o.m=pt.m;
+  if(o.s==='cylinder'&&pt.t!=null&&isFinite(+pt.t))o.t=Math.max(0,Math.min(4,+pt.t));
+  if(['swingA','swingB','flap','spin'].includes(pt.a)){o.a=pt.a;if(Array.isArray(pt.v))o.v=arr(pt.v,o.p)}
+  return o;
+}
+function scanParts(t){
+  const k=t.indexOf('"parts"');if(k<0)return[];let i=t.indexOf('[',k);if(i<0)return[];
+  const out=[];let dep=0,st=-1,str=false,bs=false;
+  for(i=i+1;i<t.length;i++){const ch=t[i];
+    if(str){if(bs)bs=false;else if(ch==='\\')bs=true;else if(ch==='"')str=false;continue}
+    if(ch==='"'){str=true;continue}
+    if(ch==='{'){if(dep===0)st=i;dep++}
+    else if(ch==='}'){dep--;if(dep===0&&st>=0){try{const o=clean(JSON.parse(t.slice(st,i+1)));if(o)out.push(o)}catch(e){}st=-1}}
+    else if(ch===']'&&dep===0)break;
+  }
+  return out.slice(0,200);
+}
+function scanName(t){const m=t.match(/"name"\s*:\s*"((?:[^"\\]|\\.){1,60})"/);if(!m)return'';try{return JSON.parse('"'+m[1]+'"')}catch(e){return m[1]}}
+
+/* ---------- Construction ---------- */
+function clearRoot(){
+  root.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}});
+  holder.remove(root);root=new THREE.Group();root.name='Centre';holder.add(root);selBox.visible=false;
+}
+function addPart(pt,i){
+  const mesh=new THREE.Mesh(geo(pt),mat(pt,false,i));mesh.castShadow=mesh.receiveShadow=true;mesh.name='m'+i;mesh.userData.i=i;
+  const p=new THREE.Vector3(...pt.p),r=(pt.r||[0,0,0]).map(x=>x*Math.PI/180);
+  const piv=(pt.a&&pt.a!=='spin'&&pt.v)?new THREE.Vector3(...pt.v):p.clone();
+  const g=new THREE.Group();g.name='p'+i;g.position.copy(piv);g.userData={i,a:pt.a||'',px:piv.x};
+  mesh.position.copy(p).sub(piv);mesh.rotation.set(r[0],r[1],r[2]);mesh.userData.q0=mesh.quaternion.clone();
+  g.add(mesh);root.add(g);return mesh;
+}
+function heightsFrom(img,maxS=160){
+  const s=Math.min(1,maxS/Math.max(img.width,img.height)),w=Math.max(8,Math.round(img.width*s)),h=Math.max(8,Math.round(img.height*s));
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(img,0,0,w,h);
+  const px=x.getImageData(0,0,w,h).data,H=new Float32Array(w*h);
+  for(let k=0;k<w*h;k++)H[k]=(.2126*px[k*4]+.7152*px[k*4+1]+.0722*px[k*4+2])/255;
+  for(let pass=0;pass<1;pass++){const B=H.slice();for(let j=1;j<h-1;j++)for(let i=1;i<w-1;i++){let s2=0;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++)s2+=B[(j+dj)*w+i+di];H[j*w+i]=s2/9}}
+  return{H,w,h,canvas:c};
+}
+function reliefGeo(H,w,h,depth,inv){
+  const W=2.6,HH=W*h/w,base=.08,pos=[],uv=[],idx=[];
+  for(let L=0;L<2;L++)for(let j=0;j<h;j++)for(let i=0;i<w;i++){const v=inv?1-H[j*w+i]:H[j*w+i];pos.push((i/(w-1)-.5)*W,(1-j/(h-1))*HH,L?0:base+v*depth);uv.push(i/(w-1),1-j/(h-1))}
+  const T=(i,j)=>j*w+i,B=(i,j)=>w*h+j*w+i;
+  for(let j=0;j<h-1;j++)for(let i=0;i<w-1;i++){idx.push(T(i,j),T(i,j+1),T(i+1,j),T(i+1,j),T(i,j+1),T(i+1,j+1));idx.push(B(i,j),B(i+1,j),B(i,j+1),B(i+1,j),B(i+1,j+1),B(i,j+1))}
+  for(let i=0;i<w-1;i++){idx.push(T(i,0),T(i+1,0),B(i,0),T(i+1,0),B(i+1,0),B(i,0));const j=h-1;idx.push(T(i,j),B(i,j),T(i+1,j),T(i+1,j),B(i,j),B(i+1,j))}
+  for(let j=0;j<h-1;j++){idx.push(T(0,j),B(0,j),T(0,j+1),T(0,j+1),B(0,j),B(0,j+1));const i=w-1;idx.push(T(i,j),T(i,j+1),B(i,j),T(i,j+1),B(i,j+1),B(i,j))}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;
+}
+const isParts=()=>!model.kind||model.kind==='parts';
+const flatKind=()=>model.kind==='relief'||model.kind==='plaque';
+const b64e=u=>{let t='';for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(t)};
+const b64d=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+let plaquePct=[];
+function quantize(im,n,maxS){
+  const s=Math.min(1,maxS/Math.max(im.width,im.height)),w=Math.max(4,Math.round(im.width*s)),h=Math.max(4,Math.round(im.height*s));
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,w,h);
+  const d=x.getImageData(0,0,w,h).data,N=w*h,op=[];for(let k=0;k<N;k++)if(d[k*4+3]>=128)op.push(k);
+  if(!op.length)throw new Error('vide');
+  const step=Math.max(1,Math.floor(op.length/6000)),smp=[];for(let k=0;k<op.length;k+=step){const p=op[k]*4;smp.push([d[p],d[p+1],d[p+2]])}
+  const dist=(a,b)=>{const r=(a[0]+b[0])/2,dr=a[0]-b[0],dg=a[1]-b[1],db=a[2]-b[2];return(2+r/256)*dr*dr+4*dg*dg+(2+(255-r)/256)*db*db};
+  const mean=[0,1,2].map(q=>smp.reduce((a,p)=>a+p[q],0)/smp.length);
+  let cen=[smp.reduce((b,p)=>dist(p,mean)<dist(b,mean)?p:b,smp[0]).slice()];
+  while(cen.length<n){let bp=null,bd=-1;for(const p of smp){const m=Math.min(...cen.map(q=>dist(p,q)));if(m>bd){bd=m;bp=p}}if(bd<=0)break;cen.push(bp.slice())}
+  const near=p=>{let bi=0,bd=Infinity;for(let j=0;j<cen.length;j++){const v=dist(p,cen[j]);if(v<bd){bd=v;bi=j}}return bi};
+  for(let it=0;it<12;it++){const acc=cen.map(()=>[0,0,0,0]);for(const p of smp){const a=acc[near(p)];a[0]+=p[0];a[1]+=p[1];a[2]+=p[2];a[3]++}cen=cen.map((q,j)=>acc[j][3]?[acc[j][0]/acc[j][3],acc[j][1]/acc[j][3],acc[j][2]/acc[j][3]]:q)}
+  const lab=new Uint8Array(N).fill(255);for(const k of op){const p=k*4;lab[k]=near([d[p],d[p+1],d[p+2]])}
+  for(let pass=0;pass<2;pass++){const L=lab.slice();for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=j*w+i;if(L[k]===255)continue;const cnt=new Uint16Array(cen.length);
+    for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){if(!dj&&!di)continue;const y=j+dj,xx=i+di;if(y<0||y>=h||xx<0||xx>=w)continue;const v=L[y*w+xx];if(v!==255)cnt[v]++}
+    let b=-1;for(let q=0;q<cen.length;q++)if(q!==L[k]&&(b<0||cnt[q]>cnt[b]))b=q;if(b>=0&&cnt[b]>=7)lab[k]=b}}
+  const cnt=cen.map(()=>0);for(let k=0;k<N;k++)if(lab[k]!==255)cnt[lab[k]]++;
+  const order=cen.map((_,j)=>j).filter(j=>cnt[j]>0).sort((a,b)=>cnt[b]-cnt[a]),re=new Uint8Array(256).fill(255);order.forEach((j,q)=>re[j]=q);
+  for(let k=0;k<N;k++)lab[k]=re[lab[k]];
+  const hx=q=>'#'+q.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('');
+  return{w,h,lab,colors:order.map(j=>hx(cen[j]))};
+}
+function plaqueGeos(lab,w,h,nc,T=.12,raised=false){
+  const cell=2.6/Math.max(w,h),out=[];
+  for(let c=0;c<nc;c++){const map=new Int32Array((w+1)*(h+1)*2).fill(-1),pos=[],idx=[];
+    const V=(i,j,t)=>{const k=((j*(w+1)+i)<<1)|t;let v=map[k];if(v<0){v=map[k]=pos.length/3;pos.push((i-w/2)*cell,(h-j)*cell,t?(raised&&c>0?T*1.5:T):0)}return v};
+    const L=(i,j)=>(i<0||j<0||i>=w||j>=h)?255:lab[j*w+i];
+    for(let j=0;j<h;j++)for(let i=0;i<w;i++){if(lab[j*w+i]!==c)continue;
+      const tl=V(i,j,1),tr=V(i+1,j,1),bl=V(i,j+1,1),br=V(i+1,j+1,1),TL=V(i,j,0),TR=V(i+1,j,0),BL=V(i,j+1,0),BR=V(i+1,j+1,0);
+      idx.push(tl,bl,tr,tr,bl,br,TL,TR,BL,TR,BR,BL);
+      if(L(i,j-1)!==c)idx.push(tl,tr,TL,tr,TR,TL);
+      if(L(i,j+1)!==c)idx.push(bl,BL,br,br,BL,BR);
+      if(L(i-1,j)!==c)idx.push(tl,TL,bl,bl,TL,BL);
+      if(L(i+1,j)!==c)idx.push(tr,br,TR,br,BR,TR)}
+    if(!idx.length){out.push(null);continue}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();out.push(g)}
+  return out;
+}
+function padGrid(q,top,side){const w=q.w+2*side,h=q.h+top+side,lab=new Uint8Array(w*h).fill(255);for(let j=0;j<q.h;j++)lab.set(q.lab.subarray(j*q.w,(j+1)*q.w),(j+top)*w+side);return Object.assign({},q,{w,h,lab})}
+function colorIndex(q,hex){if(q.colors.length<4){q.colors=q.colors.concat([hex]);return q.colors.length-1}let bi=0,bd=Infinity;q.colors.forEach((c,j)=>{const d=cd(c,hex);if(d<bd){bd=d;bi=j}});return bi}
+function addOutline(q,hex){const px=Math.max(2,Math.round(Math.max(q.w,q.h)*.016));q=padGrid(q,px+1,px+1);const ci=colorIndex(q,hex),{w,h,lab}=q,src=lab.slice(),offs=[];
+  for(let dy=-px;dy<=px;dy++)for(let dx=-px;dx<=px;dx++)if(dx*dx+dy*dy<=px*px)offs.push(dy*w+dx);
+  for(let j=px;j<h-px;j++)for(let i=px;i<w-px;i++){const k=j*w+i;if(src[k]!==255)continue;for(const o of offs)if(src[k+o]!==255){lab[k]=ci;break}}return q}
+function addRing(q){const L=Math.max(q.w,q.h),R=Math.max(6,Math.round(L*.07)),r=Math.round(R*.5),xc=Math.round(q.w/2);let jt=-1;
+  for(let j=0;j<q.h&&jt<0;j++)for(let i=Math.max(0,xc-r);i<=Math.min(q.w-1,xc+r);i++)if(q.lab[j*q.w+i]!==255){jt=j;break}if(jt<0)jt=0;
+  let yc=jt-Math.round(R*.6);const pad=Math.max(0,R+1-yc),side=Math.max(0,R+1-xc,xc+R+1-q.w);q=padGrid(q,pad,side);yc+=pad;const x0=xc+side,{w,h,lab}=q;
+  let ci=0;const cnt=new Map();for(let j=yc+Math.round(R*.6);j<Math.min(h,yc+R*2);j++)for(let i=x0-r;i<=x0+r;i++){const v=lab[j*w+i];if(v!==255)cnt.set(v,(cnt.get(v)||0)+1)}let best=0;cnt.forEach((n,v)=>{if(n>best){best=n;ci=v}});
+  for(let j=yc-R;j<=yc+R;j++)for(let i=x0-R;i<=x0+R;i++){if(i<0||j<0||i>=w||j>=h)continue;const d=(i-x0)**2+(j-yc)**2;if(d<=r*r)lab[j*w+i]=255;else if(d<=R*R)lab[j*w+i]=ci}return q}
+async function textCanvas(txt,fg,bg,border){const lines=txt.split('\n').map(t=>t.trim()).filter(Boolean).slice(0,3);if(!lines.length)throw new Error('texte');
+  try{await document.fonts.load('800 160px Unbounded')}catch(e){}
+  const fs=160,font=`800 ${fs}px Unbounded, Manrope, sans-serif`,c=document.createElement('canvas'),x=c.getContext('2d');x.font=font;
+  const tw=Math.max(...lines.map(l=>x.measureText(l).width)),pad=fs*.5,lh=fs*1.15;c.width=Math.ceil(tw+pad*2);c.height=Math.ceil(lines.length*lh+pad*1.2);
+  const rr=Math.min(c.height*.22,fs*.55),b=Math.round(fs*.13),rect=(o,rad)=>{x.beginPath();if(x.roundRect)x.roundRect(o,o,c.width-2*o,c.height-2*o,rad);else x.rect(o,o,c.width-2*o,c.height-2*o);x.fill()};
+  x.fillStyle=border?fg:bg;rect(0,rr);if(border){x.fillStyle=bg;rect(b,Math.max(4,rr-b))}
+  x.font=font;x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';lines.forEach((l,i)=>x.fillText(l,c.width/2,pad*.6+lh*(i+.5)+fs*.04));return c}
+function plaqueMat(j,forExport){
+  if(!forExport&&view==='clay')return new THREE.MeshStandardMaterial({color:0xd9d1c3,roughness:.9,flatShading:true});
+  if(!forExport&&view==='wire')return new THREE.MeshBasicMaterial({color:isDark()?0xf2f0ea:0x15161a,wireframe:true});
+  return new THREE.MeshStandardMaterial({color:new THREE.Color(model.colors[j]),roughness:.7,flatShading:true});
+}
+function anyMat(o,forExport){return model.kind==='relief'?reliefMat(forExport):model.kind==='plaque'?plaqueMat(o.userData.g,forExport):mat(model.parts[o.userData.i],forExport,forExport?undefined:o.userData.i)}
+function loadImg(src){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=src})}
+async function build(fitCam=true){
+  clearRoot();
+  if(model.kind==='relief'){
+    const im=await loadImg(model.img);const R=heightsFrom(im);
+    if(reliefTex)reliefTex.dispose();reliefTex=new THREE.Texture(im);reliefTex.encoding=THREE.sRGBEncoding;reliefTex.needsUpdate=true;
+    const m=new THREE.Mesh(reliefGeo(R.H,R.w,R.h,model.depth,model.invert),reliefMat());m.castShadow=m.receiveShadow=true;m.name='relief';
+    const g=new THREE.Group();g.name='p0';g.userData={i:0,a:''};g.add(m);root.add(g);
+  }else if(model.kind==='plaque'){
+    const lab=b64d(model.lab),gs=plaqueGeos(lab,model.w,model.h,model.colors.length,.12,!!model.raised);let tot=0;plaquePct=model.colors.map(()=>0);
+    for(let k=0;k<lab.length;k++)if(lab[k]!==255){plaquePct[lab[k]]++;tot++}plaquePct=plaquePct.map(v=>v/Math.max(1,tot));
+    gs.forEach((g,j)=>{if(!g)return;const m=new THREE.Mesh(g,plaqueMat(j));m.castShadow=m.receiveShadow=true;m.name='c'+j;m.userData={g:j,i:j};const gr=new THREE.Group();gr.name='p'+j;gr.userData={i:j,a:''};gr.add(m);root.add(gr)});
+  }else model.parts.forEach(addPart);
+  fit(fitCam);ui();
+}
+function fit(moveCam){
+  holder.position.set(0,0,0);holder.rotation.set(0,0,0);holder.scale.setScalar(1);root.position.set(0,0,0);holder.updateMatrixWorld(true);
+  const box=new THREE.Box3().setFromObject(root);if(box.isEmpty())return;
+  const size=box.getSize(new THREE.Vector3()),c=box.getCenter(new THREE.Vector3());dims.copy(size);
+  root.position.set(-c.x,-box.min.y,-c.z);
+  baseScale=Math.min(3.1/Math.max(size.y,.01),4.4/Math.max(size.x,size.z,.01));holder.scale.setScalar(baseScale);
+  if(moveCam){const h=size.y*baseScale,r=Math.max(size.x,size.z)*baseScale,dist=Math.max(h,r)*1.75+2.2;ctl.target.set(0,h*.45,0);cam.position.set(dist*.6,h*.5+dist*.3,dist*.8);ctl.update()}
+}
+function refreshMats(){root.traverse(o=>{if(o.isMesh){o.material.dispose();o.material=anyMat(o,false)}})}
+function meshOf(i){let r=null;root.traverse(o=>{if(o.isMesh&&o.userData.i===i)r=o});return r}
+
+/* ---------- Animation ---------- */
+const ANIMS=[['none','Aucune','Immobile'],['tourner','Tourner','Vitrine 360°'],['rebondir','Rebondir','Boing boing'],['flotter','Flotter','Lévitation douce'],['sauter','Sauter','Saut avec vrille'],['danser','Danser','Ça balance'],['marcher','Marcher','Bras et jambes'],['voler','Voler','Ailes qui battent']];
+function applyAnim(f,turn,a=anim){
+  const s=baseScale;let y=0,rx=0,ry=turn,rz=0,sy=1,sxz=1,sw=0,fl=0;const sn=Math.sin(f);
+  if(a==='tourner')ry+=f;
+  else if(a==='rebondir'){const b=Math.abs(sn),q=Math.pow(1-b,4);y=.7*b;sy=1-.16*q;sxz=1+.09*q}
+  else if(a==='flotter'){y=.3+.18*sn;rz=.06*sn;rx=.04*Math.cos(f)}
+  else if(a==='sauter'){const u=f/(2*Math.PI);y=Math.max(0,sn)*1.1;if(sn<0){sy=1+.14*sn;sxz=1-.07*sn}if(u<.5)ry+=u*4*Math.PI}
+  else if(a==='danser'){rz=.18*Math.sin(2*f);y=.12*Math.abs(Math.sin(2*f));ry+=.4*sn;sw=.6*Math.sin(2*f);fl=.5*Math.sin(2*f)}
+  else if(a==='marcher'){sw=.55*sn;y=.06*Math.abs(Math.sin(2*f));rz=.03*sn;fl=.3*sn}
+  else if(a==='voler'){y=.55+.15*sn;rx=.12;fl=.75*Math.sin(3*f);sw=.15*sn}
+  holder.position.set(0,y,0);holder.rotation.set(rx,ry,rz);holder.scale.set(s*sxz,s*sy,s*sxz);
+  for(const g of root.children){const u=g.userData;if(!u.a){continue}
+    if(u.a==='swingA')g.rotation.set(sw,0,0);else if(u.a==='swingB')g.rotation.set(-sw,0,0);
+    else if(u.a==='flap')g.rotation.set(0,0,fl*(u.px<0?-1:1));
+    else if(u.a==='spin'){const m=g.children[0];if(m&&m.userData.q0){m.quaternion.copy(m.userData.q0);if(a!=='none')m.rotateY(f*2)}}
+  }
+}
+function makeClip(){
+  const N=48,P=2/speed,times=[],tr={};const add=(k,arr)=>{(tr[k]=tr[k]||[]).push(...arr)};
+  for(let k=0;k<=N;k++){const f=k/N*Math.PI*2;applyAnim(f,0);holder.updateMatrixWorld(true);times.push(k/N*P);
+    add('Modele.position',holder.position.toArray());add('Modele.quaternion',holder.quaternion.toArray());add('Modele.scale',holder.scale.toArray());
+    for(const g of root.children){if(!g.userData.a)continue;if(g.userData.a==='spin')add(g.children[0].name+'.quaternion',g.children[0].quaternion.toArray());else add(g.name+'.quaternion',g.quaternion.toArray())}}
+  const tracks=Object.entries(tr).map(([k,v])=>k.endsWith('quaternion')?new THREE.QuaternionKeyframeTrack(k,times,v):new THREE.VectorKeyframeTrack(k,times,v));
+  return new THREE.AnimationClip(ANIMS.find(x=>x[0]===anim)[1],P,tracks);
+}
+const clock=new THREE.Clock();let tt=0,turnA=0;
+function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);tt+=dt*speed;if(turntable)turnA+=dt*.42;
+  if(!exporting)applyAnim((tt*Math.PI)%(Math.PI*2),turnA);
+  if(sel>=0&&selBox.visible){const m=meshOf(sel);if(m)selBox.setFromObject(m)}
+  ctl.update();renderer.render(scene,cam)}
+loop();
+
+/* ---------- Interface ---------- */
+const seg=(id,cb)=>{const el=$(id);el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const x of el.children)x.setAttribute('aria-pressed',x===b);cb(b.dataset.v)})};
+const setSeg=(id,v)=>{for(const x of $(id).children)x.setAttribute('aria-pressed',x.dataset.v===v)};
+$('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$$('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));$$('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+b.dataset.t));try{localStorage.setItem('argile.tab',b.dataset.t)}catch(e){}});
+seg('.views',v=>{view=v;refreshMats()});
+seg('#style',v=>style=v);seg('#detail',v=>detail=+v);
+$('#ideas').innerHTML=IDEAS.map(t=>`<button class="chip">${esc(t)}</button>`).join('');
+$('#ideas').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)$('#prompt').value=b.textContent});
+$('#themes').innerHTML=THEMES.map(t=>`<button class="chip">${esc(t)}</button>`).join('');
+$('#themes').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)$('#theme').value=b.textContent});
+$('#anims').innerHTML=ANIMS.map(([k,t,s])=>`<button data-v="${k}" aria-pressed="${k===anim}"><b>${t}</b><small>${s}</small></button>`).join('');
+seg('#anims',v=>{anim=v;tt=0});
+$('#speed').addEventListener('input',e=>speed=e.target.value/100);
+$('#turn').setAttribute('aria-pressed',turntable);
+$('#turn').onclick=()=>{turntable=!turntable;$('#turn').setAttribute('aria-pressed',turntable)};
+$('#recenter').onclick=()=>fit(true);
+$('#nm').addEventListener('change',e=>{commit();model.name=e.target.value.trim().slice(0,40)||'Sans titre'});
+
+function ui(){
+  $('#nm').value=model.name||'Sans titre';
+  let tri=0;root.traverse(o=>{if(o.isMesh){const g=o.geometry;tri+=(g.index?g.index.count:g.attributes.position.count)/3}});
+  const n=model.kind==='relief'?'Relief photo':model.kind==='plaque'?`Plaque couleur · ${model.colors.length} couleur${model.colors.length>1?'s':''}`:`${model.parts.length} pièce${model.parts.length>1?'s':''}`;
+  $('#stats').textContent=`${n} · ${Math.round(tri).toLocaleString('fr-FR')} triangles`;
+  const rel=!isParts();
+  $('#parts').innerHTML=rel?'<p class="note" style="padding:10px 12px;margin:0">Un relief ou une plaque photo est un seul bloc : la retouche et la texture IA s\'appliquent aux modèles créés par l\'IA.</p>':model.parts.map((p,i)=>`<button data-i="${i}" aria-pressed="${i===sel}"><i style="background:${okC(p.c)}"></i>${esc(p.n)}<small>${esc(p.s)}</small></button>`).join('');
+  $('#partsLab').textContent=rel?'Pièces':`Pièces (${model.parts.length})`;
+  $('#undoB').disabled=!hist.length;$('#redoB').disabled=!fut.length;$('#undoB').style.opacity=hist.length?1:.45;$('#redoB').style.opacity=fut.length?1:.45;
+  editor();printInfo();
+}
+function select(i){sel=i;const m=i>=0?meshOf(i):null;selBox.visible=!!m;if(m)selBox.setFromObject(m);
+  $$('#parts button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===i));editor();
+  const pk=$('#pick');if(m){pk.textContent=model.parts[i].n;pk.classList.add('on')}else pk.classList.remove('on')}
+function editor(){const ok=isParts()&&sel>=0&&model.parts[sel];$('#ed').hidden=!ok;if(!ok)return;const p=model.parts[sel];
+  $('#pn').value=p.n;$('#pc').value=okC(p.c);$('#pm').value=p.m||'mat';$('#ps').value=100;$('#psv').textContent='100 %'}
+$('#parts').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)select(+b.dataset.i)});
+let down=null;
+renderer.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6||!isParts())return;
+  const r=renderer.domElement.getBoundingClientRect(),v=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+  const rc=new THREE.Raycaster();rc.setFromCamera(v,cam);const hit=rc.intersectObjects(root.children,true)[0];
+  if(hit){select(hit.object.userData.i);const tb=$('.tabs button[data-t=edit]');if(innerWidth>900)tb.click()}else select(-1)});
+
+function commit(){hist.push(JSON.stringify(model));if(hist.length>40)hist.shift();fut=[]}
+async function setModel(m,{fitCam=true,record=true}={}){if(busyOn){toast('Attends la fin de la génération.');return}if(record)commit();model=m;sel=-1;await build(fitCam);select(-1)}
+$('#undoB').onclick=async()=>{if(!hist.length||busyOn)return;fut.push(JSON.stringify(model));model=JSON.parse(hist.pop());sel=-1;await build(false);select(-1)};
+$('#redoB').onclick=async()=>{if(!fut.length||busyOn)return;hist.push(JSON.stringify(model));model=JSON.parse(fut.pop());sel=-1;await build(false);select(-1)};
+$('#pn').addEventListener('change',e=>{commit();model.parts[sel].n=e.target.value.slice(0,40)||'pièce';ui();select(sel)});
+$('#pc').addEventListener('change',e=>{commit();model.parts[sel].c=okC(e.target.value);const m=meshOf(sel);m.material.dispose();m.material=mat(model.parts[sel],false,sel);ui();select(sel)});
+$('#pm').addEventListener('change',e=>{commit();const p=model.parts[sel];if(e.target.value==='mat')delete p.m;else p.m=e.target.value;const m=meshOf(sel);m.material.dispose();m.material=mat(p,false,sel);printInfo()});
+$('#ps').addEventListener('input',e=>{$('#psv').textContent=e.target.value+' %';const m=meshOf(sel);if(m)m.scale.setScalar(e.target.value/100)});
+$('#ps').addEventListener('change',async e=>{const k=e.target.value/100,i=sel;commit();model.parts[i].d=model.parts[i].d.map(v=>v*k);await build(false);select(i)});
+$('#pdup').onclick=async()=>{const i=sel;commit();const c=JSON.parse(JSON.stringify(model.parts[i]));c.p[0]+=.25;if(c.v)c.v[0]+=.25;model.parts.push(c);await build(false);select(model.parts.length-1)};
+$('#pdel').onclick=async()=>{commit();model.parts.splice(sel,1);await build(false);select(-1)};
+$('#pnone').onclick=()=>select(-1);
+
+/* ---------- IA ---------- */
+const C=window.claude&&window.claude.use?window.claude:null,INCLAUDE=!!C;
+const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+const plug=n=>{try{return window.Capacitor.registerPlugin(n)}catch(e){return window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins[n]}};
+const claudeAI=C?C.use('sample').catch(()=>null):Promise.resolve(null);
+const dlReady=C?C.use('downloads').catch(()=>null):Promise.resolve(null);
+const toB64=d=>new Promise((res,rej)=>{const b=d instanceof Blob?d:new Blob([d]);const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]||'');fr.onerror=rej;fr.readAsDataURL(b)});
+const GAPI='https://generativelanguage.googleapis.com/v1beta/';
+function pickModel(list){const names=list.filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>String(m.name).replace(/^models\//,''));
+  if(names.includes('gemini-flash-latest'))return'gemini-flash-latest';
+  const fl=names.filter(n=>/^gemini-\d+(\.\d+)?-flash$/.test(n)).sort((a,b)=>parseFloat(b.split('-')[1])-parseFloat(a.split('-')[1]));
+  return fl[0]||names.find(n=>/flash/.test(n)&&!/lite|image|tts|live|audio|embed/.test(n))||'gemini-2.5-flash'}
+async function gemModel(key){const r=await fetch(GAPI+'models?pageSize=200',{headers:{'x-goog-api-key':key}});
+  if(!r.ok){const t=await r.text();throw{code:r.status===429?'rate_limited':r.status>=500?'busy':'bad_key',message:t.slice(0,200)}}
+  const m=pickModel((await r.json()).models||[]);LS.set('argile.gmodel',m);return m}
+async function gemini(input,opts={}){
+  const key=LS.get('argile.gkey');if(!key)throw{code:'nokey'};
+  let model=LS.get('argile.gmodel')||await gemModel(key);
+  const parts=[{text:typeof input==='string'?input:input.map(m=>m.content).join('\n\n')}];
+  for(const b of opts.images||[])parts.push({inlineData:{mimeType:'image/jpeg',data:await toB64(b)}});
+  const body=JSON.stringify({contents:[{role:'user',parts}],generationConfig:{temperature:.8,maxOutputTokens:32768,responseMimeType:'application/json'}});
+  for(let attempt=0;attempt<2;attempt++){
+    const r=await fetch(GAPI+'models/'+encodeURIComponent(model)+':streamGenerateContent?alt=sse',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body,signal:opts.signal});
+    if(r.status===404&&!attempt){model=await gemModel(key);continue}
+    if(!r.ok){const t=await r.text();throw{code:r.status===429?'rate_limited':(r.status===400&&/api.?key/i.test(t))||r.status===401||r.status===403?'bad_key':r.status>=500?'busy':'error',message:t.slice(0,200)}}
+    const rd=r.body.getReader(),dec=new TextDecoder();let buf='',text='',fin='';
+    try{for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let k,grew=false;
+      while((k=buf.indexOf('\n'))>=0){const line=buf.slice(0,k).trim();buf=buf.slice(k+1);if(!line.startsWith('data:'))continue;let j;try{j=JSON.parse(line.slice(5))}catch(e){continue}
+        if(j.promptFeedback&&j.promptFeedback.blockReason)throw{code:'blocked'};
+        const c=j.candidates&&j.candidates[0];if(c){for(const p of(c.content&&c.content.parts)||[])if(p.text&&!p.thought){text+=p.text;grew=true}if(c.finishReason)fin=c.finishReason}}
+      if(grew&&opts.onText)opts.onText({text,delta:''})}}
+    catch(e){if(opts.signal&&opts.signal.aborted)throw{code:'aborted',text};throw Object.assign({},e&&e.code?e:{code:'error'},{text})}
+    return{text,truncated:fin==='MAX_TOKENS'}}
+  throw{code:'error'}}
+async function getAI(){const s=await claudeAI;if(s)return s;if(!LS.get('argile.gkey'))return null;const g=(i,o)=>gemini(i,o);g.limits=async()=>({images:4});return g}
+async function saveFile(name,data){
+  if(NATIVE){const FS=plug('Filesystem'),SH=plug('Share'),b64=await toB64(data);let uri=null,where='';
+    try{uri=(await FS.writeFile({path:'Argile/'+name,data:b64,directory:'DOCUMENTS',recursive:true})).uri;where='Documents/Argile'}
+    catch(e){uri=(await FS.writeFile({path:name,data:b64,directory:'CACHE'})).uri}
+    try{await SH.share({title:name,files:[uri],dialogTitle:'Envoyer '+name})}catch(e){}
+    return where?`Enregistré dans ${where} (${name})`:'Fichier prêt à partager.'}
+  const D=await dlReady;if(D){await D.save({filename:name,data});return'Fichier enregistré !'}
+  const blob=data instanceof Blob?data:new Blob([data]),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);return'Téléchargement lancé.'}
+function openExt(url){if(!/^https:\/\//.test(url))return;if(NATIVE){try{plug('Browser').open({url});return}catch(e){}}window.open(url,'_blank','noopener')}
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="https://"]');if(a&&NATIVE){e.preventDefault();openExt(a.href)}});
+const STY={cartoon:'Cartoon : proportions rondes et exagérées (grosse tête, petit corps), couleurs vives et gaies.',lowpoly:'Low-poly : formes facettées et géométriques (box, pyramid, cone, cylinder), couleurs plates bien choisies.',realiste:'Réaliste : proportions fidèles à la réalité, matières variées (metal, brillant, verre), couleurs naturelles nuancées.',voxel:'Voxel façon Minecraft : UNIQUEMENT des pièces "box" sans rotation, tailles multiples de 0.2, positions alignées sur une grille de 0.2.'};
+const RULES=`Réponds UNIQUEMENT avec du JSON compact, sans texte ni markdown autour :
+{"name":"nom court en français","parts":[{"n":"nom","s":"box","p":[x,y,z],"d":[dx,dy,dz],"r":[rx,ry,rz],"c":"#rrggbb","m":"brillant","t":1,"a":"swingA","v":[x,y,z]}]}
+Règles :
+- s parmi box, sphere, cylinder, cone, torus, capsule, hemi, pyramid.
+- L'objet mesure 2 à 4 unités de haut. Le sol est y=0 : rien sous y=0. L'avant regarde vers +z, la gauche du personnage est x<0.
+- p = centre de la pièce. d = taille totale (largeur x, hauteur y, profondeur z). sphere/hemi avec d différents = ellipsoïde.
+- cylinder, cone, capsule, hemi et pyramid sont verticaux (axe y) avant rotation ; le cône pointe vers +y ; hemi = dôme tourné vers +y, base plate en bas.
+- torus : d[0] = diamètre extérieur, d[1] = épaisseur du tube ; il est dans le plan XY (le trou regarde +z).
+- r = rotation en degrés (ordre X, Y, Z). t (cylindre seulement) = rayon du haut / rayon du bas.
+- m parmi mat (défaut), brillant, metal, verre, emissif (lumineux).
+- Toutes les pièces se touchent ou s'emboîtent légèrement : aucune pièce ne flotte. Commence par les grandes masses de la silhouette, puis ajoute les détails (yeux, boutons, motifs, accessoires) en petites pièces posées sur les surfaces.
+- a = animation : jambe gauche "swingA", jambe droite "swingB", bras gauche "swingB", bras droit "swingA" (pieds, mains et objets tenus reprennent l'animation et le pivot de leur membre), ailes "flap", roues et hélices "spin". Pour swingA/swingB/flap, v = point de pivot (hanche, épaule, attache de l'aile).
+- Omets r, m, t, a et v quand ils ne servent pas. Couleurs riches et cohérentes.`;
+let ctrl=null,lastPrev=[],busyOn=false;
+const DET=n=>n>=100?`Niveau de détail MAXIMAL : vise environ ${n} pièces (jusqu'à ${Math.round(n*1.45)}). Sculpte finement chaque élément : silhouette fidèle faite de nombreuses pièces qui épousent les courbes, visage complet si c'est un personnage ou un animal (yeux avec pupilles et reflets, sourcils, nez, bouche), mains ou pattes avec doigts ou griffes, motifs et textures suggérés par de petites pièces (écailles, rivets, coutures, boutons, planches, briques), accessoires bien finis. Chaque détail doit rester posé sur une surface.`:`Vise environ ${n} pièces (maximum ${Math.round(n*1.5)}).`;
+const isAD5X=()=>$('#ad5x').checked;
+try{const v=localStorage.getItem('argile.ad5x');if(v!==null)$('#ad5x').checked=v==='1'}catch(e){}
+$('#ad5x').addEventListener('change',e=>{try{localStorage.setItem('argile.ad5x',e.target.checked?'1':'0')}catch(er){}});
+const PRINT=`
+Impression 3D sur Flashforge AD5X (buse 0,4 mm, 4 bobines de filament) — règles en plus :
+- AU MAXIMUM 4 couleurs différentes sur tout le modèle : réutilise exactement les mêmes codes couleur d'une pièce à l'autre.
+- Une base large et plate posée sur y=0 pour que l'objet tienne debout tout seul.
+- Aucune pièce flottante, et aucune pièce plus fine que 0.08 unité dans une dimension.
+- Évite les grands porte-à-faux : bras, ailes et queues collés au corps ou inclinés vers le bas plutôt qu'à l'horizontale.
+- m reste "mat" ou "brillant" (le métal, le verre et le lumineux ne s'impriment pas).`;
+function busy(on,t,s){busyOn=on;$('#busy').classList.toggle('on',on);if(t)$('#busyT').textContent=t;if(s!=null)$('#busyS').textContent=s;$$('.go').forEach(b=>b.disabled=on&&b.id!=='saveB'&&b.id!=='expB')}
+$('#stop').onclick=()=>{if(ctrl)ctrl.abort()};
+function aiErr(e){const c=e&&e.code;
+  if(c==='nokey'){toast("Pour utiliser l'IA, ajoute ta clé gratuite dans Réglages.",5000);openDlg();return}
+  if(c==='bad_key'){toast('Ta clé Gemini est refusée : vérifie-la dans Réglages.',5000);openDlg();return}
+  if(c==='busy'){toast("Le service d'IA est surchargé : réessaie dans un instant.",5000);return}
+  if(c==='blocked'){toast("L'IA a refusé cette demande : essaie une autre description ou image.",5000);return}
+  if(c==='off'||c==='not_granted'||c==='capability_disabled'||c==='capability_removed'||c==='unavailable')toast("L'IA n'est pas disponible ici. Ouvre l'appli sur claude.ai en étant connecté, puis autorise l'IA quand on te le demande.",6000);
+  else if(c==='rate_limited')toast("Beaucoup de demandes d'un coup : attends une minute puis réessaie.",5000);
+  else if(e&&e.name==='AbortError'||c==='aborted'||c==='abort')toast('Génération arrêtée.');
+  else toast("La génération n'a pas abouti. Réessaie, ou simplifie la description.",5000)}
+async function sculpt(input,{images,title='Sculpture en cours…',styleKey=style,keepName}={}){
+  const S=await getAI();if(!S)throw{code:INCLAUDE?'off':'nokey'};
+  ctrl=new AbortController();lastPrev=[];let shown=0;const prevStyle=model.style;
+  busy(true,title,"L'IA prépare les premières pièces");
+  const before=JSON.stringify(model);let previewStarted=false;
+  const preview=parts=>{if(!previewStarted){previewStarted=true;model={name:keepName||'…',style:styleKey,parts:[]};clearRoot()}
+    for(let i=shown;i<parts.length;i++){model.parts.push(parts[i]);addPart(parts[i],i)}shown=parts.length;fit(false);
+    $('#busyS').textContent=`${shown} pièce${shown>1?'s':''} assemblée${shown>1?'s':''}`;$('#stats').textContent=$('#busyS').textContent};
+  const fin=async(parts,name)=>{if(!parts.length){model=JSON.parse(before);await build(false);return false}
+    hist.push(before);if(hist.length>40)hist.shift();fut=[];
+    model={name:(name||keepName||'Mon modèle').slice(0,40),style:styleKey,parts};sel=-1;await build(true);select(-1);return true};
+  try{
+    const opts={modelTier:'complex',signal:ctrl.signal,cache:false,onText:({text})=>{const p=scanParts(text||'');if(p.length>shown)preview(p);lastPrev=p}};
+    if(images)opts.images=images;
+    const res=await S(input,opts);const txt=res.text||'';
+    let obj=null;try{const a=txt.indexOf('{'),b=txt.lastIndexOf('}');obj=JSON.parse(txt.slice(a,b+1))}catch(e){}
+    const parts=obj&&Array.isArray(obj.parts)?obj.parts.map(clean).filter(Boolean).slice(0,200):scanParts(txt);
+    const ok=await fin(parts,(obj&&typeof obj.name==='string'&&obj.name)||scanName(txt));
+    if(!ok)toast("L'IA n'a pas renvoyé de modèle. Réessaie avec une autre description.");
+    else toast(res.truncated?'Modèle prêt (la réponse a été coupée : certains détails manquent).':'Modèle prêt !');
+    return ok;
+  }catch(e){
+    const partial=e&&e.text?scanParts(e.text):lastPrev;
+    if(partial.length&&(ctrl.signal.aborted||e.code)){await fin(partial,scanName(e&&e.text||''));toast(`Arrêté : ${partial.length} pièces gardées.`);return true}else{model=JSON.parse(before);await build(false);aiErr(ctrl.signal.aborted?{code:'aborted'}:e)}
+  }finally{busy(false);ctrl=null;if(!model.style)model.style=prevStyle}
+}
+$('#genTxt').onclick=()=>{const q=$('#prompt').value.trim();if(!q){toast('Écris d\'abord ce que tu veux créer.');return}
+  sculpt(`Tu es un sculpteur 3D expert. Construis en 3D : « ${q} ».\nStyle — ${STY[style]}\n${DET(detail)}\n${RULES}${isAD5X()?PRINT:''}`,{styleKey:style}).catch(aiErr)};
+$('#genRef').onclick=()=>{const q=$('#refine').value.trim();if(!q)return toast('Écris la modification voulue.');if(!isParts())return toast("La retouche IA marche sur les modèles créés par l'IA, pas sur les reliefs et plaques photo.");
+  sculpt(`Tu es un sculpteur 3D expert. Voici un modèle 3D existant (JSON) :\n${JSON.stringify({name:model.name,parts:model.parts})}\nApplique cette modification : « ${q} ».\nGarde tout le reste identique (mêmes positions, couleurs, animations) et garde au moins le même niveau de détail. Renvoie le modèle COMPLET modifié, en ajoutant les nouvelles pièces à la fin.\nStyle — ${STY[model.style]||STY.cartoon}\n${RULES}${isAD5X()?PRINT:''}`,{title:'Retouche en cours…',styleKey:model.style||'cartoon',keepName:model.name}).catch(aiErr)};
+$('#genTex').onclick=async()=>{const th=$('#theme').value.trim();if(!th)return;if(!isParts())return toast("La texture IA marche sur les modèles créés par l'IA, pas sur les reliefs et plaques photo.");
+  const S=await getAI();if(!S)return aiErr({code:INCLAUDE?'off':'nokey'});
+  busy(true,'Retexture en cours…',"L'IA choisit les couleurs");ctrl=new AbortController();
+  try{const list=model.parts.map((p,i)=>`${i}. ${p.n} (${p.s}, ${p.c}, ${p.m||'mat'})`).join('\n');
+    const r=await S(`Tu es directeur artistique 3D. Voici les ${model.parts.length} pièces d'un modèle « ${model.name} » :\n${list}\nNouveau thème de texture : « ${th} ».\nChoisis pour chaque pièce une couleur et une matière qui vont ensemble avec ce thème, en gardant lisibles les détails (yeux, boutons…).${isAD5X()?' Le modèle sera imprimé sur une AD5X à 4 bobines : utilise AU MAXIMUM 4 couleurs différentes au total et seulement les matières mat ou brillant.':''}\nRéponds UNIQUEMENT en JSON : {"c":["#rrggbb", ...],"m":["mat|brillant|metal|verre|emissif", ...]} avec exactement ${model.parts.length} entrées dans le même ordre.`,{modelTier:'default',signal:ctrl.signal,cache:false});
+    const t=r.text||'',o=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));if(!Array.isArray(o.c))throw{code:'bad'};
+    commit();model.parts.forEach((p,i)=>{if(o.c[i])p.c=okC(String(o.c[i]));const m=o.m&&o.m[i];if(['brillant','metal','verre','emissif'].includes(m))p.m=m;else if(m==='mat')delete p.m});
+    refreshMats();ui();toast('Nouvelle texture appliquée !');
+  }catch(e){aiErr(ctrl.signal.aborted?{code:'aborted'}:e)}finally{busy(false);ctrl=null}};
+const PALS={'Argile unie':p=>({c:'#d8cbb5',m:undefined}),'Pastel':p=>{const h=new THREE.Color(p.c).getHSL({});return{c:'#'+new THREE.Color().setHSL(h.h,.55,.8).getHexString()}},'Nuit':p=>{const h=new THREE.Color(p.c).getHSL({});return{c:'#'+new THREE.Color().setHSL((h.h+.55)%1,.6,.3).getHexString()}},'Or massif':p=>({c:'#e0b03a',m:'metal'}),'Noir et blanc':p=>{const h=new THREE.Color(p.c).getHSL({});return{c:'#'+new THREE.Color().setHSL(0,0,h.l>.5?.92:.12).getHexString()}}};
+$('#pals').innerHTML=Object.keys(PALS).map(k=>`<button class="chip" data-k="${k}">${k}</button>`).join('');
+$('#pals').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b||!isParts())return;commit();
+  model.parts.forEach(p=>{const r=PALS[b.dataset.k](p);p.c=r.c;if('m' in r){if(r.m)p.m=r.m;else delete p.m}});refreshMats();ui()});
+
+/* ---------- Image → 3D ---------- */
+const INOTE={texte:"Écris un prénom ou un message : il devient une plaque en 2 couleurs avec les lettres en relief, pour une porte, un bureau ou un porte-clés.",ai:"L'IA reconstruit l'objet en volume. Plusieurs photos du même objet (face, profil, dos) donnent un meilleur résultat.",plaque:"L'image devient une plaque plate de 2 à 4 couleurs, une par bobine de l'AD5X : idéal pour logos, dessins, porte-clés. Les zones transparentes d'un PNG sont retirées.",relief:"L'image devient un relief d'une seule couleur : les zones claires ressortent (ou l'inverse)."};
+let pcol=4;
+seg('#imode',v=>{imode=v;$('#reliefOpt').hidden=v!=='relief';$('#plaqueOpt').hidden=v!=='plaque'&&v!=='texte';$('#textOpt').hidden=v!=='texte';$('#pcolWrap').hidden=v!=='plaque';$('#praise').checked=v==='texte';$('#drop').hidden=$('#thumbs').hidden=v==='texte';$('#imodeNote').textContent=INOTE[v]+(v!=='ai'&&imgs.length>1?' Touche une miniature pour choisir l\'image à transformer.':'')});
+$('#imodeNote').textContent=INOTE.ai;
+seg('#pcol',v=>pcol=+v);let pout='none';seg('#pout',v=>pout=v);
+$('#thick').addEventListener('input',e=>$('#thv').textContent=(e.target.value/10).toString().replace('.',',')+' mm');
+function renderThumbs(){$('#thumbs').innerHTML=imgs.map((m,i)=>`<div class="th${i===act?' on':''}"><button class="pk" data-i="${i}" aria-label="Choisir l'image ${i+1}"><img alt="" src="${m.url}"></button><button class="x" data-x="${i}" aria-label="Retirer l'image ${i+1}">×</button></div>`).join('')}
+function addFiles(list){const fs=[...(list||[])].filter(f=>/^image\//.test(f.type));if(!fs.length)return toast('Choisis des images (JPG, PNG…).');
+  for(const f of fs){if(imgs.length>=4){toast('4 images maximum.');break}imgs.push({file:f,url:URL.createObjectURL(f)})}act=imgs.length-1;renderThumbs()}
+$('#file').addEventListener('change',e=>{addFiles(e.target.files);e.target.value=''});
+$('#thumbs').addEventListener('click',e=>{const x=e.target.closest('[data-x]');if(x){const i=+x.dataset.x;URL.revokeObjectURL(imgs[i].url);imgs.splice(i,1);act=Math.max(0,Math.min(act,imgs.length-1));renderThumbs();return}
+  const p=e.target.closest('[data-i]');if(p){act=+p.dataset.i;renderThumbs()}});
+const dz=$('#drop');dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over')});dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');addFiles(e.dataTransfer.files)});
+async function shrink(f,max,keepAlpha){const u=URL.createObjectURL(f);try{const im=await loadImg(u);const s=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);const x=c.getContext('2d');x.imageSmoothingQuality='high';if(!keepAlpha){x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height)}x.drawImage(im,0,0,c.width,c.height);return c}finally{URL.revokeObjectURL(u)}}
+const baseName=f=>((f&&f.name)||'Image').replace(/\.[a-z0-9]+$/i,'').replace(/[_-]+/g,' ').slice(0,30)||'Image';
+function goPrint(){$('.tabs button[data-t=exp]').click();const pb=$('#emode button[data-v=print]');if(pb.getAttribute('aria-pressed')!=='true')pb.click();printInfo()}
+function finishPlaque(q){if(pout!=='none'&&imode==='plaque')q=addOutline(q,pout);if($('#pring').checked)q=addRing(q);return q}
+$('#genImg').onclick=async()=>{
+  if(imode==='texte'){const t=$('#ptxt').value.trim();if(!t)return toast('Écris d\'abord ton texte.');const b=$('#genImg');b.disabled=true;
+    try{const fg=$('#pfg').value,bg=$('#pbg').value,c=await textCanvas(t,fg,bg,$('#pbord').checked);let q=quantize(c,2,360);
+      const pal=[bg,fg];q.colors=q.colors.map(x=>pal.reduce((a,p)=>cd(p,x)<cd(a,x)?p:a,pal[0]));q=finishPlaque(q);
+      await setModel({kind:'plaque',name:t.split('\n')[0].slice(0,30),w:q.w,h:q.h,lab:b64e(q.lab),colors:q.colors,thick:$('#thick').value/10,raised:$('#praise').checked});
+      $('#mm').value=Math.min(150,Math.max(60,t.length*14));goPrint();toast('Plaque prête !')}
+    catch(e){toast("Impossible de créer cette plaque.")}finally{b.disabled=false}return}
+  if(!imgs.length)return toast("Ajoute d'abord une image.");const cur=imgs[act]||imgs[0];
+  if(imode==='relief'){const c=await shrink(cur.file,512);await setModel({kind:'relief',name:baseName(cur.file),img:c.toDataURL('image/jpeg',.88),depth:$('#depth').value/100,invert:$('#inv').checked});
+    $('#mm').value=100;goPrint();toast('Relief prêt : vérifie la taille puis télécharge.');return}
+  if(imode==='plaque'){const b=$('#genImg');b.disabled=true;b.textContent='Analyse des couleurs…';await new Promise(r=>setTimeout(r,30));
+    try{const c=await shrink(cur.file,1024,true);let q=quantize(c,pcol,240);q=finishPlaque(q);
+      await setModel({kind:'plaque',name:baseName(cur.file),w:q.w,h:q.h,lab:b64e(q.lab),colors:q.colors,thick:$('#thick').value/10,raised:$('#praise').checked});
+      $('#mm').value=100;goPrint();toast(`Plaque prête en ${q.colors.length} couleur${q.colors.length>1?'s':''} !`)}
+    catch(e){toast(e&&e.message==='vide'?"L'image est entièrement transparente.":"Impossible de lire cette image.")}
+    finally{b.disabled=false;b.textContent="Créer le fichier d'impression"}return}
+  const S=await getAI();if(!S)return aiErr({code:INCLAUDE?'off':'nokey'});
+  let max=4;try{const l=await S.limits();if(!l||!l.images)max=0;else if(typeof l.images==='number')max=l.images}catch(e){}
+  if(!max)return toast("L'IA ne peut pas lire les images ici : essaie Plaque couleur ou Relief.",5000);
+  const use=imgs.slice(0,max),blobs=[];for(const m of use){const c=await shrink(m.file,1280);blobs.push(await new Promise(r=>c.toBlob(r,'image/jpeg',.9)))}
+  const multiTxt=blobs.length>1?`Les ${blobs.length} images jointes montrent le MÊME objet sous différents angles : combine-les pour retrouver sa forme exacte en volume.`:"Regarde l'image jointe.";
+  sculpt(`Tu es un sculpteur 3D expert. ${multiTxt} Reconstruis en 3D son objet ou personnage principal (ignore le décor), en respectant fidèlement ses formes, proportions, couleurs et tous ses détails visibles.\nStyle — ${STY[style]}\n${DET(detail)}\n${RULES}${isAD5X()?PRINT:''}`,{images:blobs,title:'Reconstruction de tes images…',styleKey:style,keepName:baseName(cur.file)}).then(ok=>{if(ok)goPrint()}).catch(aiErr)};
+
+/* ---------- Export ---------- */
+const slug=s=>(s||'modele').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase()||'modele';
+function swapMats(on){root.traverse(o=>{if(!o.isMesh)return;if(on){o.userData.vm=o.material;o.material=anyMat(o,true)}else if(o.userData.vm){o.material.dispose();o.material=o.userData.vm;delete o.userData.vm}})}
+function dlErr(e){const c=e&&e.code;if(c==='declined')return;if(NATIVE){toast("Impossible d'enregistrer le fichier sur ce téléphone.",5000);return}if(c==='host_unavailable')toast("Cette appli Claude ne peut pas enregistrer de fichiers : ouvre la page dans un navigateur ou sur ordinateur.",6500);else if(c==='rate_limited')toast('Une fenêtre de téléchargement est déjà ouverte.');else toast("Le téléchargement n'est pas disponible ici.",5000)}
+seg('#emode',v=>{$('#ex-print').hidden=v!=='print';$('#ex-file').hidden=v!=='file'});
+$('#expB').onclick=async()=>{if(!window.JSZip)return toast("L'outil de compression n'a pas pu se charger.");
+  const fmt=$('input[name=fmt]:checked').value,base=slug(model.name);exporting=true;const b=$('#expB');b.disabled=true;b.textContent='Préparation…';
+  try{const zip=new JSZip();
+    if(fmt==='glb'){const clip=anim!=='none'?makeClip():null;applyAnim(0,0,'none');holder.updateMatrixWorld(true);swapMats(true);
+      const buf=await new Promise((res,rej)=>new THREE.GLTFExporter().parse(holder,res,rej,{binary:true,animations:clip?[clip]:[]}));swapMats(false);zip.file(base+'.glb',buf)}
+    else{applyAnim(0,0,'none');holder.updateMatrixWorld(true);zip.file(base+'.obj',new THREE.OBJExporter().parse(holder))}
+    zip.file('LISEZMOI.txt',`${model.name}\nCréé avec Argile — studio 3D gratuit.\n${fmt==='glb'?'Ouvre le .glb dans Blender, Unity, Godot ou une visionneuse 3D.':'Ouvre le .obj dans n\'importe quel logiciel 3D.'}\n`);
+    const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE'});
+    toast(await saveFile(`${base}-${fmt}.zip`,blob),6000);
+  }catch(e){swapMats(false);dlErr(e)}finally{exporting=false;b.disabled=false;b.textContent='Télécharger'}};
+$('#shot').onclick=async()=>{renderer.render(scene,cam);
+  const blob=await new Promise(r=>renderer.domElement.toBlob(r,'image/png'));try{toast(await saveFile(slug(model.name)+'.png',blob),6000)}catch(e){dlErr(e)}};
+
+/* ---------- Impression Flashforge ---------- */
+const PRN={ad5x:{n:'AD5X',v:[220,220,220],sl:'Orca-Flashforge',multi:true},ad5m:{n:'Adventurer 5M',v:[220,220,220],sl:'Orca-Flashforge'},ad4:{n:'Adventurer 4',v:[220,200,250],sl:'FlashPrint 5'},ad3:{n:'Adventurer 3',v:[150,150,150],sl:'FlashPrint 5'},f3:{n:'Finder 3',v:[190,195,200],sl:'FlashPrint 5'}};
+let printer=(()=>{try{const p=localStorage.getItem('argile.printer');return PRN[p]?p:'ad5x'}catch(e){return'ad5x'}})(),ncol=4,printPrev=false,printMap=null;
+$('#printer').value=printer;
+const rgb=c=>[1,3,5].map(k=>parseInt(c.slice(k,k+2),16));
+const cd=(a,b)=>{const A=rgb(a),B=rgb(b),r=(A[0]+B[0])/2,dr=A[0]-B[0],dg=A[1]-B[1],db=A[2]-B[2];return Math.sqrt((2+r/256)*dr*dr+4*dg*dg+(2+(255-r)/256)*db*db)};
+function palette(n){
+  if(model.kind==='plaque')return{centers:model.colors.slice(),assign:[]};
+  if(!isParts()||!model.parts.length)return{centers:['#d8cbb5'],assign:isParts()?model.parts.map(()=>0):[0]};
+  const w=new Map();model.parts.forEach(p=>{const c=okC(p.c).toLowerCase();w.set(c,(w.get(c)||0)+Math.max(1e-4,p.d[0]*p.d[1]*p.d[2]))});
+  const cols=[...w.keys()].sort((a,b)=>w.get(b)-w.get(a)),k=Math.min(n,cols.length);
+  let cen=[cols[0]];
+  while(cen.length<k){let best=null,bs=-1;for(const c of cols){if(cen.includes(c))continue;const sc=Math.min(...cen.map(x=>cd(c,x)))*Math.pow(w.get(c),.25);if(sc>bs){bs=sc;best=c}}cen.push(best)}
+  const near=c=>cen.reduce((bi,x,j)=>cd(c,x)<cd(c,cen[bi])?j:bi,0);
+  let asg;
+  for(let it=0;it<6;it++){asg=new Map(cols.map(c=>[c,near(c)]));
+    cen=cen.map((x,j)=>{const mem=cols.filter(c=>asg.get(c)===j);if(!mem.length)return x;return mem.reduce((bst,c)=>{const sc=mem.reduce((a,m)=>a+w.get(m)*cd(c,m),0);return sc<bst[1]?[c,sc]:bst},[mem[0],Infinity])[0]})}
+  asg=new Map(cols.map(c=>[c,near(c)]));
+  const tw=cen.map((x,j)=>cols.filter(c=>asg.get(c)===j).reduce((a,c)=>a+w.get(c),0));
+  const order=cen.map((_,j)=>j).filter(j=>tw[j]>0).sort((a,b)=>tw[b]-tw[a]),re=new Map(order.map((j,q)=>[j,q]));
+  return{centers:order.map(j=>cen[j]),assign:model.parts.map(p=>re.get(asg.get(okC(p.c).toLowerCase())))};
+}
+const multi=()=>PRN[printer].multi&&model.kind!=='relief';
+const printLabel=()=>printer==='ad5x'?"Télécharger pour l'AD5X":'Télécharger pour '+PRN[printer].n;
+function printScale(){const mm=Math.max(5,Math.min(1000,+$('#mm').value||80));return{mm,k:mm/Math.max(flatKind()?Math.max(dims.x,dims.y):dims.y,1e-3)}}
+function printInfo(){
+  const P=PRN[printer],{mm,k}=printScale(),fl=flatKind(),so=!fl&&$('#socle').checked;
+  $('#mmLab').textContent=fl?'Largeur maximale (mm)':'Hauteur imprimée (mm)';$('#socleRow').hidden=fl;$('#ncolWrap').hidden=model.kind==='plaque';
+  const X=fl?dims.x*k:dims.x*k*(so?1.1:1)+(so?4:0),Y=fl?dims.y*k:dims.z*k*(so?1.1:1)+(so?4:0),Z=fl?(model.kind==='plaque'?model.thick*(model.raised?1.5:1):dims.z*k):mm+(so?3:0),V=P.v;
+  const ok=X<=V[0]-6&&Y<=V[1]-6&&Z<=V[2]-6;
+  let thin=0;if(isParts())model.parts.forEach(p=>{const t=p.s==='torus'?p.d[1]:Math.min(...p.d);if(t*k<.8)thin++});
+  const r=x=>Math.round(x),cellMM=model.kind==='plaque'?2.6/Math.max(model.w,model.h)*k:0;
+  $('#fitInfo').innerHTML=`<b>${r(X)} × ${r(Y)} × ${r(Z)} mm</b><span class="${ok?'ok':'bad'}">${ok?'Rentre':'Trop grand'} sur le plateau ${P.n} (${V.join(' × ')} mm)</span>`+(thin?`<span class="warn">${thin} petit${thin>1?'s':''} détail${thin>1?'s':''} de moins de 0,8 mm risque${thin>1?'nt':''} de disparaître : agrandis le modèle.</span>`:'')
+    +(model.kind==='plaque'?`<span class="${cellMM<.4?'warn':'ok'}">Précision : ${cellMM.toFixed(2).replace('.',',')} mm par point${cellMM<.4?' — plus fin que la buse de 0,4 mm : agrandis la plaque pour garder tous les détails.':''}</span>`:'');
+  $('#colBlock').hidden=!multi();
+  let map=null;
+  if(multi()){const pal=palette(ncol);map=pal.assign.map(j=>pal.centers[j]);
+    $('#pal').innerHTML=pal.centers.map((c,j)=>{const names=model.kind==='plaque'?[`${Math.max(1,Math.round((plaquePct[j]||0)*100))} % de l'image`]:[...new Set(model.parts.filter((p,i)=>pal.assign[i]===j).map(p=>p.n))];return `<div><i style="background:${c}"></i><b>Filament ${j+1}</b><span>${c.toUpperCase()}</span><small>${esc(names.slice(0,5).join(', ')+(names.length>5?'…':''))}</small></div>`}).join('')}
+  if(!isParts())map=null;const changed=JSON.stringify(map)!==JSON.stringify(printMap);printMap=map;if(changed&&printPrev)refreshMats();
+  const st=fl&&!multi()?[`Ouvre le .zip sur ton ordinateur, puis lance <b>${P.sl}</b> avec l'imprimante <b>${P.n}</b>.`,`Importe le fichier <b>.stl</b> : il est déjà posé à plat et à la bonne taille.`,`Pas besoin de supports. Tranche, puis envoie par Wi-Fi ou clé USB.`]
+    :multi()?[`Ouvre le .zip sur ton ordinateur, puis lance <b>Orca-Flashforge</b> avec l'imprimante <b>AD5X</b>.`,`Importe le fichier <b>.3mf</b>. S'il arrive d'une seule couleur, importe plutôt tous les fichiers <b>« couleur »</b> .stl en même temps et réponds <b>Oui</b> pour en faire un seul objet.`,`Mets dans l'IFS les filaments les plus proches des couleurs ci-dessus, puis donne à chaque partie son filament.`,`Active les <b>supports</b> si des parties sont en l'air (bras tendus, ailes…), tranche, puis envoie par Wi-Fi ou clé USB.`]
+    :[`Ouvre le .zip sur ton ordinateur, puis lance <b>${P.sl}</b> avec l'imprimante <b>${P.n}</b>.`,`Importe le fichier <b>.stl</b> : il est déjà debout et à la bonne taille.`,`Active les <b>supports</b> si des parties sont en l'air (bras tendus, ailes…).`,`Tranche, puis envoie à l'imprimante par Wi-Fi ou clé USB.`];
+  $('#steps').innerHTML=st.map(x=>`<li>${x}</li>`).join('');
+  if(!$('#printB').disabled)$('#printB').textContent=printLabel();
+  return ok;
+}
+$('#printer').addEventListener('change',e=>{printer=e.target.value;try{localStorage.setItem('argile.printer',printer)}catch(er){}printInfo()});
+$('#mm').addEventListener('input',printInfo);$('#socle').addEventListener('change',printInfo);
+seg('#ncol',v=>{ncol=+v;printInfo()});
+$('#pprev').addEventListener('change',e=>{printPrev=e.target.checked;printInfo();refreshMats()});
+$('#mmMax').onclick=()=>{const V=PRN[printer].v;if(flatKind()){const k=Math.min((V[0]-8)/dims.x,(V[1]-8)/dims.y,model.kind==='plaque'?1e9:(V[2]-8)/dims.z);$('#mm').value=Math.max(10,Math.floor(Math.max(dims.x,dims.y)*k));printInfo();return}
+  const so=$('#socle').checked,f=so?1.1:1,a=so?4:0;
+  const k=Math.min((V[0]-8-a)/(dims.x*f),(V[1]-8-a)/(dims.z*f),(V[2]-8-(so?3:0))/dims.y);$('#mm').value=Math.max(10,Math.floor(dims.y*k));printInfo()};
+function stlBin(a){const n=a.length/9,buf=new ArrayBuffer(84+50*n),dv=new DataView(buf);const h='Argile - studio 3D gratuit';for(let i=0;i<h.length;i++)dv.setUint8(i,h.charCodeAt(i));dv.setUint32(80,n,true);let o=84;
+  for(let t=0;t<a.length;t+=9){const ux=a[t+3]-a[t],uy=a[t+4]-a[t+1],uz=a[t+5]-a[t+2],vx=a[t+6]-a[t],vy=a[t+7]-a[t+1],vz=a[t+8]-a[t+2];let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;
+    for(const f of [nx/l,ny/l,nz/l,a[t],a[t+1],a[t+2],a[t+3],a[t+4],a[t+5],a[t+6],a[t+7],a[t+8]]){dv.setFloat32(o,f,true);o+=4}dv.setUint16(o,0,true);o+=2}
+  return buf}
+function mesh3mf(a){const map=new Map(),vs=[],ts=[];const f=x=>x.toFixed(3);
+  const id=b=>{const key=f(a[b])+','+f(a[b+1])+','+f(a[b+2]);let i=map.get(key);if(i===undefined){i=vs.length;map.set(key,i);vs.push(`<vertex x="${f(a[b])}" y="${f(a[b+1])}" z="${f(a[b+2])}"/>`)}return i};
+  for(let t=0;t<a.length;t+=9){const p=id(t),q=id(t+3),r=id(t+6);if(p!==q&&q!==r&&p!==r)ts.push(`<triangle v1="${p}" v2="${q}" v3="${r}"/>`)}
+  return `<mesh><vertices>${vs.join('')}</vertices><triangles>${ts.join('')}</triangles></mesh>`}
+function make3MF(groups,name){const z=new JSZip();
+  z.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>');
+  z.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>');
+  let res=`<basematerials id="1">${groups.map((g,j)=>`<base name="Couleur ${j+1}" displaycolor="${g.color.toUpperCase()}FF"/>`).join('')}</basematerials>`;
+  groups.forEach((g,j)=>res+=`<object id="${j+2}" type="model" name="Couleur ${j+1} ${g.color.toUpperCase()}" pid="1" pindex="${j}">${mesh3mf(g.a)}</object>`);
+  const top=groups.length+2;res+=`<object id="${top}" type="model" name="${esc(name)}"><components>${groups.map((g,j)=>`<component objectid="${j+2}"/>`).join('')}</components></object>`;
+  z.file('3D/3dmodel.model',`<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="fr-FR" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><metadata name="Title">${esc(name)}</metadata><metadata name="Application">Argile</metadata><resources>${res}</resources><build><item objectid="${top}"/></build></model>`);
+  return z.generateAsync({type:'uint8array',compression:'DEFLATE'})}
+async function printTris(k,so,pal){
+  const fl=flatKind();let hiRel=null;
+  if(model.kind==='relief'){const im=await loadImg(model.img);const R=heightsFrom(im,360);hiRel=reliefGeo(R.H,R.w,R.h,model.depth,model.invert)}
+  applyAnim(0,0,'none');holder.position.set(0,0,0);holder.rotation.set(fl?0:Math.PI/2,0,0);
+  if(model.kind==='plaque')holder.scale.set(k,k,model.thick*(model.raised?1.5:1)/Math.max(dims.z,1e-6));else holder.scale.setScalar(k);
+  holder.updateMatrixWorld(true);
+  const groups=pal.centers.map(c=>({color:c,a:[]})),v=new THREE.Vector3(),one=pal.centers.length===1;
+  root.traverse(o=>{if(!o.isMesh)return;let g=o.geometry,tmp=false;
+    if(isParts()){g=geo(model.parts[o.userData.i],true);tmp=true}else if(hiRel){g=hiRel;tmp=true}
+    const pos=g.attributes.position,ix=g.index,n=ix?ix.count:pos.count;
+    const gi=one?0:model.kind==='plaque'?o.userData.g:(pal.assign[o.userData.i]||0),arr=groups[gi].a;
+    for(let t=0;t<n;t++){v.fromBufferAttribute(pos,ix?ix.getX(t):t).applyMatrix4(o.matrixWorld);arr.push(v.x,v.y,v.z)}
+    if(tmp)g.dispose()});
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9;
+  for(const g of groups)for(let t=0;t<g.a.length;t+=3){const x=g.a[t],y=g.a[t+1],z=g.a[t+2];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(z<z0)z0=z}
+  const cx=(x0+x1)/2,cy=(y0+y1)/2;
+  for(const g of groups)for(let t=0;t<g.a.length;t+=3){g.a[t]-=cx;g.a[t+1]-=cy;g.a[t+2]+=so-z0}
+  if(so){const sg=new THREE.CylinderGeometry(.5,.5,1,96);sg.rotateX(Math.PI/2);sg.scale((x1-x0)*1.1+4,(y1-y0)*1.1+4,so+.2);sg.translate(0,0,(so+.2)/2);
+    const p=sg.toNonIndexed().attributes.position.array;for(let t=0;t<p.length;t++)groups[0].a.push(p[t]);sg.dispose()}
+  return groups.filter(g=>g.a.length);
+}
+$('#printB').onclick=async()=>{if(!window.JSZip)return toast("L'outil de compression n'a pas pu se charger.");
+  if(!printInfo())return toast('Trop grand pour ton imprimante : touche « Taille max ».',5000);
+  const P=PRN[printer],{mm,k}=printScale(),so=(!flatKind()&&$('#socle').checked)?3:0,base=slug(model.name),b=$('#printB');
+  exporting=true;b.disabled=true;b.textContent='Préparation…';
+  try{await new Promise(r=>setTimeout(r,30));
+    const pal=multi()?palette(ncol):{centers:['#d8cbb5'],assign:isParts()?model.parts.map(()=>0):[0]};
+    const groups=await printTris(k,so,pal),zip=new JSZip(),all=[];for(const g of groups)for(let t=0;t<g.a.length;t++)all.push(g.a[t]);
+    zip.file(base+'.stl',stlBin(all));
+    let txt=`${model.name} — prêt pour Flashforge ${P.n}\nCréé avec Argile — studio 3D gratuit.\n${flatKind()?`Largeur max : ${mm} mm${model.kind==='plaque'?`, épaisseur ${String(model.thick).replace('.',',')} mm`:''}. Unités : millimètres. Le modèle est déjà posé à plat.`:`Hauteur : ${mm} mm${so?' + socle de 3 mm':''}. Unités : millimètres. Le modèle est déjà debout.`}\n\n`;
+    if(multi()&&groups.length>1){zip.file(base+'.3mf',await make3MF(groups,model.name));groups.forEach((g,j)=>zip.file(`${base}-couleur-${j+1}.stl`,stlBin(g.a)));
+      txt+=`Filaments à charger dans l'IFS :\n${groups.map((g,j)=>`  Couleur ${j+1} : ${g.color.toUpperCase()}`).join('\n')}\n\n1. Ouvre Orca-Flashforge et choisis l'imprimante AD5X.\n2. Importe ${base}.3mf. S'il s'affiche d'une seule couleur, importe plutôt tous les fichiers ${base}-couleur-*.stl en même temps et réponds Oui pour en faire un seul objet à plusieurs parties.\n3. Donne à chaque partie le filament de sa couleur.\n4. Active les supports si des parties sont en l'air, tranche, envoie.\n\nPour une impression d'une seule couleur, utilise ${base}.stl.\n`}
+    else txt+=`1. Ouvre ${P.sl} et choisis l'imprimante ${P.n}.\n2. Importe ${base}.stl.\n3. Active les supports si des parties sont en l'air.\n4. Tranche, puis envoie par Wi-Fi ou clé USB.\n`;
+    zip.file('LISEZMOI.txt',txt);
+    const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE'});
+    exporting=false;toast(await saveFile(`${base}-${printer==='ad5x'?'ad5x':'flashforge-'+printer}.zip`,blob),6500);
+  }catch(e){dlErr(e)}finally{exporting=false;b.disabled=false;b.textContent=printLabel()}};
+
+/* ---------- Créations ---------- */
+let db=null,uid=null,mine=[],galSrc='local';
+function thumb(){renderer.render(scene,cam);const s=renderer.domElement,c=document.createElement('canvas');c.width=240;c.height=180;const x=c.getContext('2d');
+  const r=Math.max(240/s.width,180/s.height),w=s.width*r,h=s.height*r;x.fillStyle=isDark()?'#1b1c20':'#ecebe5';x.fillRect(0,0,240,180);x.drawImage(s,(240-w)/2,(180-h)/2,w,h);return c.toDataURL('image/jpeg',.72)}
+function renderGal(){const g=$('#gal');
+  g.innerHTML=mine.length?mine.map(m=>`<div class="card"><button class="open" data-id="${esc(m.id)}"><img alt="" src="${/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(m.thumb||'')?m.thumb:''}"><span>${esc(m.name||'Sans titre')}</span></button><button class="del" data-del="${esc(m.id)}" aria-label="Supprimer ${esc(m.name)}">×</button></div>`).join(''):'<div class="empty">Rien pour l\'instant. Crée un modèle puis touche « Enregistrer ».</div>';
+  $('#galInfo').textContent=galSrc==='db'?'Tes créations sont gardées dans ton compte, visibles seulement par toi.':'Tes créations sont gardées dans ce navigateur.'}
+$('#exs').innerHTML=EX.map((m,i)=>`<div class="card"><button class="open" data-ex="${i}"><div class="ph" style="display:grid;place-items:center;font:800 15px Unbounded,sans-serif;padding:10px;text-align:center">${esc(m.name)}</div><span>${esc(m.name)} · ${m.parts.length} pièces</span></button></div>`).join('');
+$('#exs').addEventListener('click',e=>{const b=e.target.closest('[data-ex]');if(b)setModel(JSON.parse(JSON.stringify(EX[+b.dataset.ex])))});
+$('#gal').addEventListener('click',async e=>{const d=e.target.closest('[data-del]');if(d){const id=d.dataset.del;if(galSrc==='db'){try{await db.collection('data/users/'+uid).doc(id).delete()}catch(er){toast('Suppression impossible pour le moment.')}}else{mine=mine.filter(m=>m.id!==id);LS.set('argile.models',mine);renderGal()}return}
+  const o=e.target.closest('[data-id]');if(!o)return;const m=mine.find(x=>x.id===o.dataset.id);if(!m)return;
+  try{const mdl=JSON.parse(m.json);if(!mdl.kind||mdl.kind==='parts')mdl.parts=(mdl.parts||[]).map(clean).filter(Boolean);await setModel(mdl);toast('Modèle ouvert.')}catch(er){toast('Ce modèle est illisible.')}});
+$('#saveB').onclick=async()=>{const rec={name:model.name||'Sans titre',json:JSON.stringify(model),thumb:thumb(),at:Date.now()};
+  if(galSrc==='db'){try{await db.collection('data/users/'+uid).add(rec);toast('Enregistré dans tes créations !')}catch(e){toast(e&&e.code==='quota_exceeded'?'Plus de place : supprime quelques créations.':"L'enregistrement n'a pas marché, réessaie.")}}
+  else{rec.id='l'+Date.now();mine.unshift(rec);if(!LS.set('argile.models',mine.slice(0,40))){mine.shift();toast("Ce navigateur n'a plus de place pour enregistrer.");return}renderGal();toast('Enregistré dans tes créations !')}
+  $('.tabs button[data-t=gal]').click()};
+mine=LS.get('argile.models')||[];renderGal();
+(async()=>{if(!C)return;try{const u=await C.use('user');const d=await C.use('db');if(!u||!d)return;const id=await u.id();if(!id)return;db=d;uid=id;galSrc='db';renderGal();
+  const tm=setTimeout(()=>$('#galInfo').textContent='Tes créations mettent du temps à charger…',10000);
+  db.collection('data/users/'+uid).orderBy('at','desc').limit(100).onSnapshot(s=>{if(!s.metadata.fromCache)clearTimeout(tm);mine=s.docs.map(x=>({id:x.id,...x.data()}));renderGal()},()=>{clearTimeout(tm);galSrc='local';mine=LS.get('argile.models')||[];renderGal()})}catch(e){}})();
+
+/* ---------- Réglages ---------- */
+let lastFocus=null;
+function aiState(){const has=!!LS.get('argile.gkey');claudeAI.then(s=>{const el=$('#aiState'),on=!!s||has;el.classList.toggle('on',on);
+  el.querySelector('span').textContent=s?'IA : Claude, incluse avec ton compte':has?`IA : Gemini prête (${LS.get('argile.gmodel')||'modèle auto'})`:'IA : pas encore activée';
+  $('#gemBox').hidden=!!s;$('#gdel').hidden=!has})}
+function openDlg(){lastFocus=document.activeElement;$('#dlg').hidden=false;aiState();$('#dlgX').focus()}
+function closeDlg(){$('#dlg').hidden=true;if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+$('#setB').onclick=openDlg;$('#dlgX').onclick=closeDlg;$('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg')closeDlg()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#dlg').hidden)closeDlg()});
+$('#gsave').onclick=async()=>{const k=$('#gkey').value.trim();if(!/^[A-Za-z0-9_\-]{20,}$/.test(k))return toast('Colle la clé complète (elle commence souvent par AIza).');
+  const b=$('#gsave');b.disabled=true;b.textContent='Test…';
+  try{const m=await gemModel(k);LS.set('argile.gkey',k);$('#gkey').value='';toast(`Clé valide : l'IA est prête (${m}).`,5000);aiState()}
+  catch(e){toast(e&&e.code==='bad_key'?'Cette clé est refusée par Google.':e&&e.code==='rate_limited'?'Trop de demandes : réessaie dans une minute.':'Test impossible : vérifie ta connexion.',5000)}
+  finally{b.disabled=false;b.textContent='Tester'}};
+$('#gdel').onclick=()=>{try{localStorage.removeItem('argile.gkey');localStorage.removeItem('argile.gmodel')}catch(e){}aiState();toast('Clé retirée.')};
+$('#bkOut').onclick=async()=>{if(!mine.length)return toast("Tu n'as encore rien enregistré.");
+  const data=JSON.stringify({app:'argile',v:1,at:Date.now(),models:mine.map(m=>({name:m.name,json:m.json,thumb:m.thumb,at:m.at}))});
+  try{toast(await saveFile('argile-sauvegarde.json',new Blob([data],{type:'application/json'})),6000)}catch(e){dlErr(e)}};
+$('#bkIn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const j=JSON.parse(await f.text());if(j.app!=='argile'||!Array.isArray(j.models))throw 0;let n=0;
+    for(const m of j.models.slice(0,100)){if(typeof m.json!=='string')continue;JSON.parse(m.json);
+      const rec={name:String(m.name||'Sans titre').slice(0,40),json:m.json,thumb:typeof m.thumb==='string'?m.thumb:'',at:+m.at||Date.now()};
+      if(galSrc==='db')await db.collection('data/users/'+uid).add(rec);else{rec.id='l'+Date.now()+'-'+n;mine.push(rec)}n++}
+    if(galSrc!=='db'){mine.sort((a,b)=>(b.at||0)-(a.at||0));LS.set('argile.models',mine.slice(0,40));renderGal()}
+    toast(`${n} création${n>1?'s':''} restaurée${n>1?'s':''}.`)}catch(er){toast("Ce fichier n'est pas une sauvegarde Argile.")}});
+const VER=window.ARGILE_VERSION||'',REPO=window.ARGILE_REPO||'';
+const newer=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0}return false};
+let updUrl='';
+async function checkUpdate(manual){if(!REPO||!VER)return;try{const r=await fetch(`https://api.github.com/repos/${REPO}/releases/latest`,{headers:{Accept:'application/vnd.github+json'}});if(!r.ok)throw 0;
+  const j=await r.json(),tag=String(j.tag_name||'').replace(/^v/,''),asset=(j.assets||[]).find(a=>/\.apk$/i.test(a.name));
+  if(asset&&newer(tag,VER)&&/^https:\/\/github\.com\//.test(asset.browser_download_url)){updUrl=asset.browser_download_url;$('#updT').textContent=`Nouvelle version ${tag} disponible`;$('#upd').hidden=false;if(manual)closeDlg()}
+  else if(manual)toast('Tu as déjà la dernière version.')}catch(e){if(manual)toast('Impossible de vérifier pour le moment.')}}
+$('#updGo').onclick=()=>{if(updUrl)openExt(updUrl)};$('#updX').onclick=()=>$('#upd').hidden=true;
+if(VER){$('#verBox').hidden=false;$('#verT').textContent=`Argile ${VER} pour Android.`;$('#updB').onclick=()=>checkUpdate(true);setTimeout(()=>checkUpdate(false),2500)}
+if(NATIVE){try{const A=plug('App');A.addListener('backButton',()=>{if(!$('#dlg').hidden)return closeDlg();if(busyOn&&ctrl)return ctrl.abort();
+  const cur=$('.tabs button[aria-selected=true]');if(cur&&cur.dataset.t!=='txt')return $('.tabs button[data-t=txt]').click();A.exitApp()})}catch(e){}}
+
+/* ---------- Démarrage ---------- */
+try{const t=localStorage.getItem('argile.tab');if(t&&t!=='txt'){const b=$(`.tabs button[data-t="${t}"]`);if(b)b.click()}}catch(e){}
+build(true);
+})();
+</script>
+</body>
+</html>

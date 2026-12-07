@@ -1,0 +1,94 @@
+name: Fabriquer l'APK Android
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      APP_VERSION: 1.${{ github.run_number }}
+      APP_CODE: ${{ github.run_number }}
+      APP_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Vérifier le code de l'appli
+        run: node scripts/check.mjs
+
+      - name: Vérifier le mot de passe de signature
+        env:
+          ARGILE_KEY_PASSWORD: ${{ secrets.ARGILE_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ARGILE_KEY_PASSWORD" ]; then
+            echo "::error::Le secret ARGILE_KEY_PASSWORD manque : ajoute-le dans Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      - name: Installer les outils
+        run: npm install --no-audit --no-fund
+
+      - name: Préparer la version hors ligne
+        run: node scripts/build-web.mjs
+
+      - name: Créer le projet Android
+        run: npx cap add android
+
+      - name: Personnaliser (version, signature, icône)
+        run: node scripts/patch-android.mjs
+
+      - name: Synchroniser
+        run: npx cap sync android
+
+      - name: Fabriquer l'APK
+        working-directory: android
+        env:
+          ARGILE_KEYSTORE: ${{ github.workspace }}/keystore/argile.jks
+          ARGILE_KEY_PASSWORD: ${{ secrets.ARGILE_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Renommer l'APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk Argile.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Argile-${{ env.APP_VERSION }}
+          path: Argile.apk
+
+      - name: Publier la version
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.APP_VERSION }}
+          name: Argile ${{ env.APP_VERSION }}
+          make_latest: true
+          files: Argile.apk
+          body: |
+            Argile ${{ env.APP_VERSION }} pour Android.
+
+            Télécharge **Argile.apk** ci-dessous sur ton téléphone, ouvre-le et accepte l'installation.
+            Si Argile est déjà installé, cette version s'installe par-dessus en gardant tes créations.
+
+            Modification : ${{ github.event.head_commit.message }}

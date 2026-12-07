@@ -1,0 +1,10 @@
+{
+  "appId": "com.yoniyaiche.argile",
+  "appName": "Argile 3D",
+  "webDir": "dist",
+  "backgroundColor": "#15161a",
+  "android": {
+    "backgroundColor": "#15161a",
+    "adjustMarginsForEdgeToEdge": "auto"
+  }
+}
