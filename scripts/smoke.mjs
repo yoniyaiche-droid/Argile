@@ -26,7 +26,11 @@ const browser = await chromium.launch({
 });
 const page = await browser.newPage({ viewport: { width: 412, height: 915 }, acceptDownloads: true });
 page.on('pageerror', (e) => errors.push('Erreur JS : ' + e.message));
-page.on('console', (m) => { if (m.type() === 'error' && !/favicon|WebGL|GPU|GL_/i.test(m.text())) errors.push('Console : ' + m.text()); });
+page.on('console', (m) => {
+  const url = (m.location() && m.location().url) || '';
+  // Ignorés : icône d'onglet, et recherche de mise à jour tant qu'aucune version n'est publiée
+  if (m.type() === 'error' && !/favicon|api\.github\.com/i.test(url) && !/WebGL|GPU|GL_/i.test(m.text())) errors.push(`Console : ${m.text()} ${url}`);
+});
 const shot = async (name) => {
   if (!shots) return;
   const b = await page.screenshot({ type: 'jpeg', quality: 55 });
