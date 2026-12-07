@@ -35,6 +35,18 @@ journal (lignes `@@SHOT nom base64`) : l'API GitHub publique permet de lire runs
   bouton retour Android géré.
 - `build-web.mjs` remplace les CDN par des copies locales (hors ligne) et injecte `ARGILE_VERSION` / `ARGILE_REPO`.
 
+## Mises à jour automatiques (APK)
+
+Code Android dans `native/java/` (copié par `patch-android.mjs`, `__ARGILE_REPO__` remplacé) :
+`UpdaterPlugin` (plugin Capacitor « ArgileUpdater » : status, prepare, install, openInstallSettings, schedule),
+`Updater` (API GitHub Releases, téléchargement, PackageInstaller avec `USER_ACTION_NOT_REQUIRED` sur Android 12+),
+`UpdateWorker` (WorkManager toutes les 6 h, installe seulement si l'appli n'est pas à l'écran),
+`InstallReceiver`, `MainActivity` (enregistre le plugin, drapeau `visible`).
+Manifeste : `REQUEST_INSTALL_PACKAGES`, `UPDATE_PACKAGES_WITHOUT_USER_ACTION`. Dans la page : la mise à jour se télécharge
+au démarrage et s'installe quand on quitte l'appli (sauf sélecteur de fichiers, partage ou navigateur ouverts par l'appli).
+Le modèle en cours est gardé automatiquement (`argile.draft`) et rouvert au démarrage.
+La première fois, l'utilisateur doit autoriser Argile à installer des applis (bouton « Autoriser »).
+
 ## Signature
 
 `keystore/argile.jks` (PKCS12, alias `argile`) est chiffré ; le mot de passe est **uniquement** dans le secret

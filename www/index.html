@@ -738,6 +738,7 @@ function ui(){
   $('#partsLab').textContent=rel?'Pièces':`Pièces (${model.parts.length})`;
   $('#undoB').disabled=!hist.length;$('#redoB').disabled=!fut.length;$('#undoB').style.opacity=hist.length?1:.45;$('#redoB').style.opacity=fut.length?1:.45;
   editor();printInfo();
+  if(!busyOn){try{const d=JSON.stringify(model);if(d.length<600000)localStorage.setItem('argile.draft',d)}catch(e){}}
 }
 function select(i){sel=i;const m=i>=0?meshOf(i):null;selBox.visible=!!m;if(m)selBox.setFromObject(m);
   $$('#parts button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===i));editor();
@@ -804,11 +805,11 @@ async function saveFile(name,data){
   if(NATIVE){const FS=plug('Filesystem'),SH=plug('Share'),b64=await toB64(data);let uri=null,where='';
     try{uri=(await FS.writeFile({path:'Argile/'+name,data:b64,directory:'DOCUMENTS',recursive:true})).uri;where='Documents/Argile'}
     catch(e){uri=(await FS.writeFile({path:name,data:b64,directory:'CACHE'})).uri}
-    try{await SH.share({title:name,files:[uri],dialogTitle:'Envoyer '+name})}catch(e){}
+    extAct=true;try{await SH.share({title:name,files:[uri],dialogTitle:'Envoyer '+name})}catch(e){}
     return where?`Enregistré dans ${where} (${name})`:'Fichier prêt à partager.'}
   const D=await dlReady;if(D){await D.save({filename:name,data});return'Fichier enregistré !'}
   const blob=data instanceof Blob?data:new Blob([data]),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);return'Téléchargement lancé.'}
-function openExt(url){if(!/^https:\/\//.test(url))return;if(NATIVE){try{plug('Browser').open({url});return}catch(e){}}window.open(url,'_blank','noopener')}
+function openExt(url){if(!/^https:\/\//.test(url))return;extAct=true;if(NATIVE){try{plug('Browser').open({url});return}catch(e){}}window.open(url,'_blank','noopener')}
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="https://"]');if(a&&NATIVE){e.preventDefault();openExt(a.href)}});
 const STY={cartoon:'Cartoon : proportions rondes et exagérées (grosse tête, petit corps), couleurs vives et gaies.',lowpoly:'Low-poly : formes facettées et géométriques (box, pyramid, cone, cylinder), couleurs plates bien choisies.',realiste:'Réaliste : proportions fidèles à la réalité, matières variées (metal, brillant, verre), couleurs naturelles nuancées.',voxel:'Voxel façon Minecraft : UNIQUEMENT des pièces "box" sans rotation, tailles multiples de 0.2, positions alignées sur une grille de 0.2.'};
 const RULES=`Réponds UNIQUEMENT avec du JSON compact, sans texte ni markdown autour :
@@ -1106,19 +1107,39 @@ $('#bkIn').addEventListener('change',async e=>{const f=e.target.files[0];e.targe
     toast(`${n} création${n>1?'s':''} restaurée${n>1?'s':''}.`)}catch(er){toast("Ce fichier n'est pas une sauvegarde Argile.")}});
 const VER=window.ARGILE_VERSION||'',REPO=window.ARGILE_REPO||'';
 const newer=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0}return false};
-let updUrl='';
+let updUrl='',updMode='link',updTag='',extAct=false;
+const UPD=NATIVE?plug('ArgileUpdater'):null;
+function banner(text,btn,mode){$('#updT').textContent=text;$('#updGo').textContent=btn||'';$('#updGo').hidden=!btn;updMode=mode;$('#upd').hidden=false}
+async function autoUpdate(tag,url){if(!UPD)return false;
+  try{const st=await UPD.status();
+    if(!st.canInstall){banner(`Version ${tag} disponible. Autorise Argile une seule fois : ensuite, les mises à jour se feront toutes seules.`,'Autoriser','perm');return true}
+    banner(`Mise à jour ${tag} : téléchargement…`,'','busy');await UPD.prepare({url,version:tag});
+    banner(`Mise à jour ${tag} prête : elle s'installera dès que tu quitteras l'appli.`,'Maintenant','ready');return true}
+  catch(e){return false}}
 async function checkUpdate(manual){if(!REPO||!VER)return;try{const r=await fetch(`https://api.github.com/repos/${REPO}/releases/latest`,{headers:{Accept:'application/vnd.github+json'}});if(!r.ok)throw 0;
   const j=await r.json(),tag=String(j.tag_name||'').replace(/^v/,''),asset=(j.assets||[]).find(a=>/\.apk$/i.test(a.name));
-  if(asset&&newer(tag,VER)&&/^https:\/\/github\.com\//.test(asset.browser_download_url)){updUrl=asset.browser_download_url;$('#updT').textContent=`Nouvelle version ${tag} disponible`;$('#upd').hidden=false;if(manual)closeDlg()}
+  if(asset&&newer(tag,VER)&&/^https:\/\/github\.com\//.test(asset.browser_download_url)){updUrl=asset.browser_download_url;updTag=tag;if(manual)closeDlg();
+    if(!(await autoUpdate(tag,updUrl)))banner(`Nouvelle version ${tag} disponible`,'Installer','link')}
   else if(manual)toast('Tu as déjà la dernière version.')}catch(e){if(manual)toast('Impossible de vérifier pour le moment.')}}
-$('#updGo').onclick=()=>{if(updUrl)openExt(updUrl)};$('#updX').onclick=()=>$('#upd').hidden=true;
-if(VER){$('#verBox').hidden=false;$('#verT').textContent=`Argile ${VER} pour Android.`;$('#updB').onclick=()=>checkUpdate(true);setTimeout(()=>checkUpdate(false),2500)}
-if(NATIVE){try{const A=plug('App');A.addListener('backButton',()=>{if(!$('#dlg').hidden)return closeDlg();if(busyOn&&ctrl)return ctrl.abort();
+$('#updGo').onclick=async()=>{
+  if(updMode==='perm'){extAct=true;try{await UPD.openInstallSettings()}catch(e){openExt(updUrl)}return}
+  if(updMode==='ready'){try{banner(`Installation de la version ${updTag}…`,'','busy');await UPD.install()}catch(e){banner(`Nouvelle version ${updTag} disponible`,'Installer','link')}return}
+  if(updUrl)openExt(updUrl)};$('#updX').onclick=()=>$('#upd').hidden=true;
+if(VER){$('#verBox').hidden=false;$('#verT').textContent=`Argile ${VER} pour Android. Les mises à jour se téléchargent et s'installent toutes seules.`;$('#updB').onclick=()=>checkUpdate(true);setTimeout(()=>checkUpdate(false),2500)}
+if(NATIVE){try{const A=plug('App');
+  if(UPD)UPD.schedule().catch(()=>{});
+  document.addEventListener('click',e=>{const l=e.target.closest('label,input[type=file]');if(l&&(l.matches('input[type=file]')||l.querySelector('input[type=file]')))extAct=true},true);
+  A.addListener('pause',()=>{if(updMode==='ready'&&!extAct&&!busyOn&&!exporting)UPD.install().catch(()=>{})});
+  A.addListener('resume',()=>{const was=extAct;extAct=false;if(updMode==='perm'&&was)checkUpdate(false)});
+  A.addListener('backButton',()=>{if(!$('#dlg').hidden)return closeDlg();if(busyOn&&ctrl)return ctrl.abort();
   const cur=$('.tabs button[aria-selected=true]');if(cur&&cur.dataset.t!=='txt')return $('.tabs button[data-t=txt]').click();A.exitApp()})}catch(e){}}
 
 /* ---------- Démarrage ---------- */
 try{const t=localStorage.getItem('argile.tab');if(t&&t!=='txt'){const b=$(`.tabs button[data-t="${t}"]`);if(b)b.click()}}catch(e){}
-build(true);
+try{const d=JSON.parse(localStorage.getItem('argile.draft')||'null');
+  if(d&&typeof d==='object'){if(!d.kind||d.kind==='parts'){d.parts=(Array.isArray(d.parts)?d.parts:[]).map(clean).filter(Boolean);if(d.parts.length)model=d}
+    else if((d.kind==='plaque'&&typeof d.lab==='string'&&Array.isArray(d.colors))||(d.kind==='relief'&&/^data:image\/jpeg;base64,/.test(d.img||'')))model=d}}catch(e){}
+build(true).catch(()=>{model=JSON.parse(JSON.stringify(EX[0]));build(true)});
 })();
 </script>
 </body>

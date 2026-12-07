@@ -32,7 +32,35 @@ if (!g.includes('signingConfigs')) {
 }
 fs.writeFileSync(gradlePath, g);
 
-// 3. Icônes, couleurs et écran de démarrage
+// 3. Mises à jour automatiques : code Android, autorisations, tâche de fond
+const javaDir = path.join(app, 'src', 'main', 'java', 'com', 'yoniyaiche', 'argile');
+need(fs.existsSync(path.join(javaDir, 'MainActivity.java')), 'MainActivity.java introuvable');
+const repo = process.env.APP_REPO || 'yoniyaiche-droid/Argile';
+for (const f of fs.readdirSync(path.join(root, 'native', 'java'))) {
+  const src = fs.readFileSync(path.join(root, 'native', 'java', f), 'utf8').replace('__ARGILE_REPO__', repo);
+  fs.writeFileSync(path.join(javaDir, f), src);
+}
+const manPath = path.join(app, 'src', 'main', 'AndroidManifest.xml');
+let man = fs.readFileSync(manPath, 'utf8');
+if (!man.includes('REQUEST_INSTALL_PACKAGES')) {
+  need(man.includes('<application') && man.includes('</application>'), 'AndroidManifest.xml inattendu');
+  man = man.replace('<application', `<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+
+    <application`);
+  man = man.replace('</application>', `    <receiver android:name=".InstallReceiver" android:exported="false" />
+    </application>`);
+  fs.writeFileSync(manPath, man);
+}
+g = fs.readFileSync(gradlePath, 'utf8');
+if (!g.includes('androidx.work:work-runtime')) {
+  const before = g;
+  g = g.replace(/\ndependencies\s*\{/, '\ndependencies {\n    implementation "androidx.work:work-runtime:2.9.1"');
+  need(g !== before, 'Bloc dependencies introuvable');
+  fs.writeFileSync(gradlePath, g);
+}
+
+// 4. Icônes, couleurs et écran de démarrage
 for (const dir of fs.readdirSync(res)) {
   if (!dir.startsWith('drawable')) continue;
   const f = path.join(res, dir, 'splash.png');
