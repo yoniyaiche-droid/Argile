@@ -661,6 +661,7 @@ async function withCaption(src,text,fg){const lines=text.split('\n').map(t=>t.tr
   const add=(i,j)=>{const p=(j*W+i)*4;if(d[p+3]>=128){r+=d[p];g+=d[p+1];b+=d[p+2];n++}};
   for(let i=0;i<W;i+=2){add(i,0);add(i,H-1)}for(let j=0;j<H;j+=2){add(0,j);add(W-1,j)}
   const hx=v=>Math.round(v).toString(16).padStart(2,'0'),bg=transp||!n?'#f4f4f2':'#'+hx(r/n)+hx(g/n)+hx(b/n);
+  if(cd(fg,bg)<160){const [R,G,B]=rgb(bg);fg=(.2126*R+.7152*G+.0722*B)/255<.5?'#f4f4f2':'#15161a'}
   const pad=Math.round(Math.max(W,H)*.06),m=document.createElement('canvas').getContext('2d');m.font='800 100px Unbounded, Manrope, sans-serif';
   const tw=Math.max(...lines.map(l=>m.measureText(l).width),1),fs=Math.max(W*.05,Math.min(W*.16,100*(W-pad)/tw)),lh=fs*1.15;
   const c=document.createElement('canvas');c.width=W+2*pad;c.height=Math.ceil(H+3*pad+lines.length*lh);const x=c.getContext('2d');
