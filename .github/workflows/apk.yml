@@ -41,6 +41,11 @@ jobs:
       - name: Préparer la version hors ligne
         run: node scripts/build-web.mjs
 
+      - name: Tester l'appli dans Chrome
+        env:
+          SMOKE_SHOTS: "1"
+        run: node scripts/smoke.mjs
+
       - name: Créer le projet Android
         run: npx cap add android
 

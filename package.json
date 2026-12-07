@@ -5,7 +5,8 @@
   "description": "Argile 3D — studio 3D gratuit avec IA, prêt pour l'imprimante Flashforge AD5X",
   "scripts": {
     "check": "node scripts/check.mjs",
-    "build:web": "node scripts/build-web.mjs"
+    "build:web": "node scripts/build-web.mjs",
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
@@ -20,6 +21,7 @@
     "@fontsource/manrope": "^5.0.0",
     "@fontsource/unbounded": "^5.0.0",
     "jszip": "3.10.1",
-    "three": "0.147.0"
+    "three": "0.147.0",
+    "playwright-core": "^1.50.0"
   }
 }
