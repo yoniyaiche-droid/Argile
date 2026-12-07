@@ -55,7 +55,11 @@ try {
 
   // Exemple → export AD5X 4 couleurs
   await openTab('exp');
+  if ((await page.inputValue('#fil')) !== 'plapro') errors.push('Filament par défaut incorrect');
+  if (!/PLA Pro/.test(await page.textContent('#steps'))) errors.push('Réglages PLA Pro absents des étapes');
   const r1 = await download('#printB');
+  const readme = await r1.zip.file('LISEZMOI.txt').async('string');
+  if (!/PLA Pro/.test(readme)) errors.push('Réglages PLA Pro absents du LISEZMOI');
   step(`Export AD5X robot : ${r1.name} (${Math.round(r1.size / 1024)} Ko) ${r1.files.join(', ')}`);
   if (!r1.files.some((f) => f.endsWith('.3mf'))) errors.push('Pas de .3mf dans l’export AD5X');
   if (r1.files.filter((f) => /couleur-\d\.stl$/.test(f)).length < 2) errors.push('Pas assez de fichiers couleur');
